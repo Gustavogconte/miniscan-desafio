@@ -550,6 +550,8 @@ Para o esqueleto visual no Figma (frame mobile 390 x 844 px), o fluxo foi estrut
 
 Depois do protótipo, duas telas entraram no aplicativo para cobrir a visualização das imagens: o visualizador de páginas, em tela cheia, com zoom e a troca entre a foto original e a página digitalizada, e a tela do documento salvo, aberta pelo histórico, com a grade das páginas, o texto de cada uma, os botões do PDF e os de mudar o nome e excluir. O protótipo tem os temas claro e escuro, mas o aplicativo ficou só com o claro, para simplificar a interface. Pelo mesmo motivo, troquei nas telas os termos técnicos (OCR, lote, P&B) por palavras do dia a dia, como Ver texto, Várias páginas e Preto e branco.
 
+O protótipo foi desenhado para o celular em pé, e o aplicativo também ficava preso a uma coluna estreita: com o celular deitado ou aberto no computador, as telas cortavam. Hoje elas se ajustam ao tamanho da tela. Em pé, nada mudou, e os botões continuam no rodapé, ao alcance do polegar. Com o celular deitado, no tablet deitado e no computador, os botões passam para uma coluna ao lado e o conteúdo usa a largura toda. No início, os documentos aparecem em grade; no editor, as miniaturas ficam à esquerda, a página no meio e os filtros à direita; na câmera, o botão de fotografar vai para a lateral, como no aplicativo de câmera do celular. O aplicativo instalado também passou a girar com o aparelho.
+
 ---
 
 ## 7. Desafios e Dificuldades
