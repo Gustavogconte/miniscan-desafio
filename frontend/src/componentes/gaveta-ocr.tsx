@@ -43,7 +43,8 @@ export function GavetaOcr({ aberta, pagina, aoFechar, aoEditar, aoTentarDeNovo }
       onClose={aoFechar}
       onClick={(evento) => evento.target === dialogo.current && aoFechar()}
       aria-labelledby="titulo-ocr"
-      className="mx-auto mb-0 mt-auto max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl border-t border-borda bg-cartao p-0 text-texto backdrop:bg-slate-950/50 backdrop:backdrop-blur-[2px]"
+      // Em pé, sobe de baixo como uma gaveta; na tela larga, abre no meio da tela.
+      className="mx-auto mb-0 mt-auto max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl border-t border-borda bg-cartao p-0 text-texto backdrop:bg-slate-950/50 backdrop:backdrop-blur-[2px] largo:my-auto largo:w-[calc(100%-3rem)] largo:max-w-2xl largo:rounded-2xl largo:border"
     >
       <div className="space-y-3 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
         <div className="flex items-start justify-between gap-3">
@@ -91,7 +92,7 @@ export function GavetaOcr({ aberta, pagina, aoFechar, aoEditar, aoTentarDeNovo }
               onChange={(evento) => aoEditar(evento.target.value)}
               rows={6}
               placeholder="O app não achou texto nesta página."
-              className="max-h-[38dvh] w-full resize-none rounded-xl border border-borda-campo bg-fundo p-3.5 font-mono text-base leading-relaxed text-texto focus:border-primaria-texto focus:outline-none focus:ring-2 focus:ring-primaria-suave sm:text-xs"
+              className="max-h-[38dvh] w-full resize-none largo:h-[38dvh] rounded-xl border border-borda-campo bg-fundo p-3.5 font-mono text-base leading-relaxed text-texto focus:border-primaria-texto focus:outline-none focus:ring-2 focus:ring-primaria-suave sm:text-xs"
             />
           </>
         )}

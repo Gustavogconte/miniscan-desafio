@@ -17,7 +17,14 @@ const BOTAO_SECUNDARIO =
   "flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-borda bg-secundario text-xs font-semibold text-texto transition hover:opacity-90 disabled:opacity-50";
 const BOTAO_CONFIRMAR =
   "flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-primaria font-display text-sm font-bold text-white shadow-sm transition hover:bg-primaria-hover active:scale-[0.98] disabled:opacity-60";
-const RODAPE = "shrink-0 space-y-2.5 border-t border-borda bg-cartao p-4 pb-[max(1rem,env(safe-area-inset-bottom))]";
+// Em pé: o seletor do lado (só no RG ou CNH), a foto e os botões embaixo. Na tela larga: a
+// foto à esquerda e uma coluna à direita, com o seletor em cima e os botões embaixo.
+const CORPO =
+  "grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)_auto] [grid-template-areas:'lado'_'palco'_'botoes'] largo:grid-cols-[minmax(0,1fr)_17rem] largo:grid-rows-[auto_minmax(0,1fr)] largo:[grid-template-areas:'palco_lado'_'palco_botoes']";
+const PALCO = "relative min-h-0 bg-palco-recorte pl-[env(safe-area-inset-left)] [grid-area:palco]";
+const RODAPE =
+  "space-y-2.5 border-t border-borda bg-cartao p-4 pb-[max(1rem,env(safe-area-inset-bottom))] [grid-area:botoes] largo:flex largo:flex-col largo:justify-end largo:border-l largo:border-t-0 largo:pr-[max(1rem,env(safe-area-inset-right))]";
+const BOTOES_SECUNDARIOS = "grid grid-cols-2 gap-2.5 largo:grid-cols-1";
 
 export default function TelaRecorte() {
   const { paginaAtual } = useDigitalizacao();
@@ -111,48 +118,50 @@ function RecortePagina() {
         rotuloVoltar={rotuloVoltar}
       />
 
-      <div className="relative min-h-0 flex-1 bg-palco-recorte">
-        {cantos ? (
-          <EditorCantos
-            imagemUrl={pagina.original.url}
-            largura={pagina.largura}
-            altura={pagina.altura}
-            cantos={cantos}
-            aoMudar={usarCantos}
-          />
-        ) : (
-          <div className="flex size-full flex-col items-center justify-center gap-3 text-slate-300">
-            <LoaderCircle className="size-8 animate-spin" aria-hidden />
-            <p className="text-sm">Procurando as bordas da folha…</p>
-          </div>
-        )}
-      </div>
+      <div className={CORPO}>
+        <div className={PALCO}>
+          {cantos ? (
+            <EditorCantos
+              imagemUrl={pagina.original.url}
+              largura={pagina.largura}
+              altura={pagina.altura}
+              cantos={cantos}
+              aoMudar={usarCantos}
+            />
+          ) : (
+            <div className="flex size-full flex-col items-center justify-center gap-3 text-slate-300">
+              <LoaderCircle className="size-8 animate-spin" aria-hidden />
+              <p className="text-sm">Procurando as bordas da folha…</p>
+            </div>
+          )}
+        </div>
 
-      <div className={RODAPE}>
-        <div className="grid grid-cols-2 gap-2.5">
-          <button
-            type="button"
-            onClick={() => pagina.cantosDetectados && usarCantos(pagina.cantosDetectados)}
-            disabled={!pagina.cantosDetectados || !pagina.detectado || confirmando}
-            className={BOTAO_SECUNDARIO}
-          >
-            <ScanLine className="size-4 text-primaria-texto" aria-hidden />
-            Recorte automático
-          </button>
-          <button
-            type="button"
-            onClick={() => usarCantos(CANTOS_TELA_INTEIRA)}
-            disabled={!cantos || confirmando}
-            className={BOTAO_SECUNDARIO}
-          >
-            <Maximize className="size-4 text-texto-secundario" aria-hidden />
-            Foto inteira
+        <div className={RODAPE}>
+          <div className={BOTOES_SECUNDARIOS}>
+            <button
+              type="button"
+              onClick={() => pagina.cantosDetectados && usarCantos(pagina.cantosDetectados)}
+              disabled={!pagina.cantosDetectados || !pagina.detectado || confirmando}
+              className={BOTAO_SECUNDARIO}
+            >
+              <ScanLine className="size-4 text-primaria-texto" aria-hidden />
+              Recorte automático
+            </button>
+            <button
+              type="button"
+              onClick={() => usarCantos(CANTOS_TELA_INTEIRA)}
+              disabled={!cantos || confirmando}
+              className={BOTAO_SECUNDARIO}
+            >
+              <Maximize className="size-4 text-texto-secundario" aria-hidden />
+              Foto inteira
+            </button>
+          </div>
+          <button type="button" onClick={confirmar} disabled={!cantos || confirmando} className={BOTAO_CONFIRMAR}>
+            {confirmando ? <LoaderCircle className="size-5 animate-spin" aria-hidden /> : <Check className="size-5" aria-hidden />}
+            {confirmando ? "Endireitando a página…" : "Confirmar recorte"}
           </button>
         </div>
-        <button type="button" onClick={confirmar} disabled={!cantos || confirmando} className={BOTAO_CONFIRMAR}>
-          {confirmando ? <LoaderCircle className="size-5 animate-spin" aria-hidden /> : <Check className="size-5" aria-hidden />}
-          {confirmando ? "Endireitando a página…" : "Confirmar recorte"}
-        </button>
       </div>
     </main>
   );
@@ -236,65 +245,67 @@ function RecorteCartao() {
         rotuloVoltar="Voltar ao editor sem mudar o recorte"
       />
 
-      {lados.length > 1 && (
-        <div className="flex shrink-0 justify-center border-b border-borda bg-cartao px-4 py-2.5">
-          <div className="flex rounded-full bg-secundario p-1" role="radiogroup" aria-label="Lado do documento">
-            {nomes.map((nome, i) => (
-              <button
-                key={nome}
-                type="button"
-                role="radio"
-                aria-checked={indice === i}
-                onClick={() => {
-                  setLadoAtivo(i);
-                  setSemDocumento(false);
-                }}
-                className={`min-h-10 rounded-full px-5 text-sm font-semibold transition ${
-                  indice === i ? "bg-primaria text-white" : "text-texto"
-                }`}
-              >
-                {nome}
-              </button>
-            ))}
+      <div className={CORPO}>
+        {lados.length > 1 && (
+          <div className="flex justify-center border-b border-borda bg-cartao px-4 py-2.5 [grid-area:lado] largo:border-b-0 largo:border-l largo:pr-[max(1rem,env(safe-area-inset-right))] largo:pt-4">
+            <div className="flex rounded-full bg-secundario p-1" role="radiogroup" aria-label="Lado do documento">
+              {nomes.map((nome, i) => (
+                <button
+                  key={nome}
+                  type="button"
+                  role="radio"
+                  aria-checked={indice === i}
+                  onClick={() => {
+                    setLadoAtivo(i);
+                    setSemDocumento(false);
+                  }}
+                  className={`min-h-10 rounded-full px-5 text-sm font-semibold transition ${
+                    indice === i ? "bg-primaria text-white" : "text-texto"
+                  }`}
+                >
+                  {nome}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      <div className="relative min-h-0 flex-1 bg-palco-recorte">
-        <EditorCantos
-          key={indice}
-          imagemUrl={lado.original.url}
-          largura={lado.largura}
-          altura={lado.altura}
-          cantos={cantosDosLados[indice]}
-          aoMudar={usarCantos}
-        />
-      </div>
+        <div className={PALCO}>
+          <EditorCantos
+            key={indice}
+            imagemUrl={lado.original.url}
+            largura={lado.largura}
+            altura={lado.altura}
+            cantos={cantosDosLados[indice]}
+            aoMudar={usarCantos}
+          />
+        </div>
 
-      <div className={RODAPE}>
-        <div className="grid grid-cols-2 gap-2.5">
-          <button type="button" onClick={detectarDeNovo} disabled={detectando || confirmando} className={BOTAO_SECUNDARIO}>
-            {detectando ? (
-              <LoaderCircle className="size-4 animate-spin text-primaria-texto" aria-hidden />
-            ) : (
-              <ScanLine className="size-4 text-primaria-texto" aria-hidden />
-            )}
-            Recorte automático
-          </button>
-          <button
-            type="button"
-            onClick={() => usarCantos(CANTOS_TELA_INTEIRA)}
-            disabled={confirmando}
-            className={BOTAO_SECUNDARIO}
-          >
-            <Maximize className="size-4 text-texto-secundario" aria-hidden />
-            Foto inteira
+        <div className={RODAPE}>
+          <div className={BOTOES_SECUNDARIOS}>
+            <button type="button" onClick={detectarDeNovo} disabled={detectando || confirmando} className={BOTAO_SECUNDARIO}>
+              {detectando ? (
+                <LoaderCircle className="size-4 animate-spin text-primaria-texto" aria-hidden />
+              ) : (
+                <ScanLine className="size-4 text-primaria-texto" aria-hidden />
+              )}
+              Recorte automático
+            </button>
+            <button
+              type="button"
+              onClick={() => usarCantos(CANTOS_TELA_INTEIRA)}
+              disabled={confirmando}
+              className={BOTAO_SECUNDARIO}
+            >
+              <Maximize className="size-4 text-texto-secundario" aria-hidden />
+              Foto inteira
+            </button>
+          </div>
+          <button type="button" onClick={confirmar} disabled={confirmando} className={BOTAO_CONFIRMAR}>
+            {confirmando ? <LoaderCircle className="size-5 animate-spin" aria-hidden /> : <Check className="size-5" aria-hidden />}
+            {confirmando ? "Montando o documento…" : "Confirmar recorte"}
           </button>
         </div>
-        <button type="button" onClick={confirmar} disabled={confirmando} className={BOTAO_CONFIRMAR}>
-          {confirmando ? <LoaderCircle className="size-5 animate-spin" aria-hidden /> : <Check className="size-5" aria-hidden />}
-          {confirmando ? "Montando o documento…" : "Confirmar recorte"}
-        </button>
       </div>
     </main>
   );

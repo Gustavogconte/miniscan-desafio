@@ -60,7 +60,8 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         <ProvedorAvisos>
           <GuardaSessao>
             <ProvedorDigitalizacao>
-              <div className="mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden bg-fundo sm:border-x sm:border-borda">
+              {/* Ocupa a tela toda: cada tela arruma o conteúdo em pé ou na tela larga. */}
+              <div className="flex h-dvh w-full flex-col overflow-hidden bg-fundo">
                 {children}
               </div>
             </ProvedorDigitalizacao>

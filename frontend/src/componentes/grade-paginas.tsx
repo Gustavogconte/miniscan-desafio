@@ -19,7 +19,10 @@ interface Props {
 /** Todas as páginas do documento numa grade, na ordem do PDF. */
 export function GradePaginas({ itens, aoEscolher, acao, atual }: Props) {
   return (
-    <ol className="grid grid-cols-2 gap-3 sm:grid-cols-3" aria-label="Todas as páginas">
+    <ol
+      className="grid grid-cols-2 gap-3 sm:grid-cols-3 largo:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))]"
+      aria-label="Todas as páginas"
+    >
       {itens.map((item, indice) => (
         <li key={item.id}>
           <button

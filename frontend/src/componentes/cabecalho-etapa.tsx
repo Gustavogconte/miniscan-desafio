@@ -18,7 +18,8 @@ interface Props {
 
 export function CabecalhoEtapa({ titulo, subtitulo, alerta, voltarPara, rotuloVoltar, acao, aoVoltar }: Props) {
   return (
-    <header className="flex shrink-0 items-center gap-2 border-b border-borda bg-cartao px-3 py-2.5 pt-[max(0.625rem,env(safe-area-inset-top))]">
+    // Com o celular deitado, as laterais desviam do entalhe da câmera.
+    <header className="flex shrink-0 items-center gap-2 border-b border-borda bg-cartao py-2.5 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.625rem,env(safe-area-inset-top))] deitado:py-1.5">
       <Link
         href={voltarPara}
         onClick={aoVoltar}

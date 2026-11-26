@@ -239,104 +239,109 @@ function ConteudoDocumento({ id }: { id: string }) {
         }
       />
 
-      <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-5">
-        <section aria-labelledby="titulo-paginas">
-          <h2
-            id="titulo-paginas"
-            className="mb-2.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-texto-secundario"
-          >
-            Páginas
-          </h2>
-          <GradePaginas
-            itens={paginas.map((p) => ({ id: p.id, src: p.url_processada ?? "", detalhe: ROTULO_FILTRO[p.filtro] }))}
-            aoEscolher={visualizador.abrir}
-            acao="Ampliar"
-          />
-        </section>
-
-        <section aria-labelledby="titulo-texto">
-          <div className="mb-2.5 flex items-center justify-between gap-2">
-            <h2
-              id="titulo-texto"
-              className="font-mono text-[11px] font-semibold uppercase tracking-wider text-texto-secundario"
-            >
-              Texto das páginas
-            </h2>
-            {textoCompleto && (
-              <button
-                type="button"
-                onClick={() => copiar(textoCompleto, "tudo")}
-                className="flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-primaria-texto hover:bg-secundario"
+      {/* Na tela larga, os botões do PDF vão para uma coluna à direita. */}
+      <div className="flex min-h-0 flex-1 flex-col largo:flex-row">
+        <div className="min-h-0 flex-1 overflow-y-auto p-5 pl-[max(1.25rem,env(safe-area-inset-left))] pr-[max(1.25rem,env(safe-area-inset-right))]">
+          <div className="mx-auto w-full max-w-4xl space-y-6">
+            <section aria-labelledby="titulo-paginas">
+              <h2
+                id="titulo-paginas"
+                className="mb-2.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-texto-secundario"
               >
-                {copiado === "tudo" ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
-                <span aria-live="polite">{copiado === "tudo" ? "Copiado" : "Copiar tudo"}</span>
-              </button>
-            )}
-          </div>
-          <div className="space-y-2">
-            {paginas.map((p, indice) => {
-              const palavras = contarPalavras(p.texto_ocr);
-              return (
-                <details key={p.id} className="group rounded-xl border border-borda bg-cartao shadow-cartao">
-                  <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3.5 text-sm font-semibold text-texto">
-                    Página {indice + 1}
-                    <span className="font-mono text-[11px] font-normal text-texto-secundario">
-                      {palavras ? `${palavras} ${palavras === 1 ? "palavra" : "palavras"}` : "sem texto"}
-                    </span>
-                  </summary>
-                  <div className="space-y-2 border-t border-borda p-3.5">
-                    {p.texto_ocr.trim() ? (
-                      <>
-                        <p className="whitespace-pre-wrap break-words font-mono text-xs leading-relaxed text-texto">
-                          {p.texto_ocr}
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => copiar(p.texto_ocr, p.id)}
-                          className="flex min-h-9 items-center gap-1.5 rounded-lg text-xs font-semibold text-primaria-texto"
-                        >
-                          {copiado === p.id ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
-                          <span aria-live="polite">{copiado === p.id ? "Copiado" : "Copiar texto da página"}</span>
-                        </button>
-                      </>
-                    ) : (
-                      <p className="text-xs italic text-texto-suave">O app não achou texto nesta página.</p>
-                    )}
-                  </div>
-                </details>
-              );
-            })}
-          </div>
-        </section>
-      </div>
+                Páginas
+              </h2>
+              <GradePaginas
+                itens={paginas.map((p) => ({ id: p.id, src: p.url_processada ?? "", detalhe: ROTULO_FILTRO[p.filtro] }))}
+                aoEscolher={visualizador.abrir}
+                acao="Ampliar"
+              />
+            </section>
 
-      {documento.url_pdf && (
-        <div className="shrink-0 space-y-2.5 border-t border-borda bg-cartao p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <button
-            type="button"
-            onClick={compartilhar}
-            disabled={preparandoPdf}
-            className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-primaria font-display text-sm font-bold text-white shadow-sm transition hover:bg-primaria-hover active:scale-[0.98] disabled:opacity-60"
-          >
-            {preparandoPdf ? (
-              <LoaderCircle className="size-4 animate-spin" aria-hidden />
-            ) : (
-              <Share2 className="size-4" aria-hidden />
-            )}
-            <span aria-live="polite">{preparandoPdf ? "Preparando o PDF…" : "Compartilhar PDF"}</span>
-          </button>
-          <div className="grid grid-cols-2 gap-2.5">
-            <button type="button" onClick={baixar} disabled={preparandoPdf} className={botaoSecundario}>
-              <Download className="size-4 text-primaria-texto" aria-hidden />
-              Baixar PDF
-            </button>
-            <a href={documento.url_pdf} target="_blank" rel="noopener noreferrer" className={botaoSecundario}>
-              <ExternalLink className="size-4 text-primaria-texto" aria-hidden />
-              Abrir PDF
-            </a>
+            <section aria-labelledby="titulo-texto">
+              <div className="mb-2.5 flex items-center justify-between gap-2">
+                <h2
+                  id="titulo-texto"
+                  className="font-mono text-[11px] font-semibold uppercase tracking-wider text-texto-secundario"
+                >
+                  Texto das páginas
+                </h2>
+                {textoCompleto && (
+                  <button
+                    type="button"
+                    onClick={() => copiar(textoCompleto, "tudo")}
+                    className="flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-primaria-texto hover:bg-secundario"
+                  >
+                    {copiado === "tudo" ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
+                    <span aria-live="polite">{copiado === "tudo" ? "Copiado" : "Copiar tudo"}</span>
+                  </button>
+                )}
+              </div>
+              <div className="space-y-2">
+                {paginas.map((p, indice) => {
+                  const palavras = contarPalavras(p.texto_ocr);
+                  return (
+                    <details key={p.id} className="group rounded-xl border border-borda bg-cartao shadow-cartao">
+                      <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3.5 text-sm font-semibold text-texto">
+                        Página {indice + 1}
+                        <span className="font-mono text-[11px] font-normal text-texto-secundario">
+                          {palavras ? `${palavras} ${palavras === 1 ? "palavra" : "palavras"}` : "sem texto"}
+                        </span>
+                      </summary>
+                      <div className="space-y-2 border-t border-borda p-3.5">
+                        {p.texto_ocr.trim() ? (
+                          <>
+                            <p className="whitespace-pre-wrap break-words font-mono text-xs leading-relaxed text-texto">
+                              {p.texto_ocr}
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => copiar(p.texto_ocr, p.id)}
+                              className="flex min-h-9 items-center gap-1.5 rounded-lg text-xs font-semibold text-primaria-texto"
+                            >
+                              {copiado === p.id ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
+                              <span aria-live="polite">{copiado === p.id ? "Copiado" : "Copiar texto da página"}</span>
+                            </button>
+                          </>
+                        ) : (
+                          <p className="text-xs italic text-texto-suave">O app não achou texto nesta página.</p>
+                        )}
+                      </div>
+                    </details>
+                  );
+                })}
+              </div>
+            </section>
           </div>
         </div>
-      )}
+
+        {documento.url_pdf && (
+          <div className="shrink-0 space-y-2.5 border-t border-borda bg-cartao p-4 pb-[max(1rem,env(safe-area-inset-bottom))] largo:flex largo:w-72 largo:flex-col largo:justify-end largo:border-l largo:border-t-0 largo:pr-[max(1rem,env(safe-area-inset-right))]">
+            <button
+              type="button"
+              onClick={compartilhar}
+              disabled={preparandoPdf}
+              className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-primaria font-display text-sm font-bold text-white shadow-sm transition hover:bg-primaria-hover active:scale-[0.98] disabled:opacity-60"
+            >
+              {preparandoPdf ? (
+                <LoaderCircle className="size-4 animate-spin" aria-hidden />
+              ) : (
+                <Share2 className="size-4" aria-hidden />
+              )}
+              <span aria-live="polite">{preparandoPdf ? "Preparando o PDF…" : "Compartilhar PDF"}</span>
+            </button>
+            <div className="grid grid-cols-2 gap-2.5 largo:grid-cols-1">
+              <button type="button" onClick={baixar} disabled={preparandoPdf} className={botaoSecundario}>
+                <Download className="size-4 text-primaria-texto" aria-hidden />
+                Baixar PDF
+              </button>
+              <a href={documento.url_pdf} target="_blank" rel="noopener noreferrer" className={botaoSecundario}>
+                <ExternalLink className="size-4 text-primaria-texto" aria-hidden />
+                Abrir PDF
+              </a>
+            </div>
+          </div>
+        )}
+      </div>
 
       {visualizador.indice !== null && (
         <VisualizadorPaginas

@@ -82,12 +82,14 @@ export default function TelaInicio() {
   const buscando = lista.tipo === "carregando" || lista.termo !== termo;
 
   return (
-    <main className="flex min-h-0 flex-1 flex-col">
+    // Em pé: logo, busca, lista e os botões embaixo. Na tela larga, a logo e os botões
+    // ficam numa coluna à esquerda, e a busca e a lista, à direita, com os documentos em grade.
+    <main className="grid min-h-0 flex-1 grid-rows-[auto_auto_minmax(0,1fr)_auto] [grid-template-areas:'cabecalho'_'busca'_'lista'_'acoes'] largo:grid-cols-[17rem_minmax(0,1fr)] largo:grid-rows-[auto_minmax(0,1fr)] largo:[grid-template-areas:'cabecalho_busca'_'acoes_lista']">
       {captura.entradas}
 
-      <div className="shrink-0 px-5 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
-        <div className="flex items-center justify-between gap-3">
-          <div>
+      <div className="pl-[max(1.25rem,env(safe-area-inset-left))] pr-5 pt-[max(1rem,env(safe-area-inset-top))] [grid-area:cabecalho] largo:border-r largo:border-borda largo:bg-cartao">
+        <div className="flex items-center justify-between gap-3 largo:items-start">
+          <div className="min-w-0">
             <h1>
               <Logo className="h-9 w-auto" />
             </h1>
@@ -112,8 +114,10 @@ export default function TelaInicio() {
             </button>
           </div>
         </div>
+      </div>
 
-        <div className="relative mt-4">
+      <div className="pb-3 pl-5 pr-[max(1.25rem,env(safe-area-inset-right))] pt-4 [grid-area:busca] largo:pt-[max(1rem,env(safe-area-inset-top))]">
+        <div className="relative largo:max-w-2xl">
           <label htmlFor="busca" className="sr-only">
             Buscar documento pelo nome ou por uma palavra escrita nele
           </label>
@@ -149,19 +153,23 @@ export default function TelaInicio() {
         </p>
       </div>
 
-      <section aria-label="Documentos salvos" aria-busy={buscando} className="min-h-0 flex-1 space-y-2.5 overflow-y-auto px-5 pb-4">
+      <section
+        aria-label="Documentos salvos"
+        aria-busy={buscando}
+        className="min-h-0 space-y-2.5 overflow-y-auto pb-4 pl-5 pr-[max(1.25rem,env(safe-area-inset-right))] [grid-area:lista] sm:grid sm:grid-cols-2 sm:content-start sm:gap-3 sm:space-y-0 largo:grid-cols-[repeat(auto-fill,minmax(17rem,1fr))]"
+      >
         {lista.tipo === "carregando" &&
           [0, 1, 2].map((i) => <div key={i} className="h-[100px] animate-pulse rounded-2xl bg-secundario" />)}
 
         {lista.tipo === "erro" && (
-          <div className="rounded-2xl border border-borda bg-cartao p-5 text-center">
+          <div className="col-span-full rounded-2xl border border-borda bg-cartao p-5 text-center">
             <p className="font-display text-sm font-bold text-texto">Não foi possível carregar seus documentos</p>
             <p className="mt-1 text-xs text-texto-secundario">{lista.mensagem}</p>
           </div>
         )}
 
         {lista.tipo === "pronto" && documentos.length === 0 && (
-          <div className="rounded-2xl border border-dashed border-borda p-6 text-center">
+          <div className="col-span-full rounded-2xl border border-dashed border-borda p-6 text-center">
             <p className="font-display text-sm font-bold text-texto">
               {termo ? `Nada encontrado para “${termo}”` : "Nenhum documento ainda"}
             </p>
@@ -178,7 +186,7 @@ export default function TelaInicio() {
         ))}
       </section>
 
-      <div className="shrink-0 space-y-2.5 border-t border-borda bg-cartao p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <div className="space-y-2.5 border-t border-borda bg-cartao p-4 pb-[max(1rem,env(safe-area-inset-bottom))] [grid-area:acoes] largo:border-r largo:border-t-0 largo:pl-[max(1.25rem,env(safe-area-inset-left))] largo:pr-5 largo:pt-2">
         <button
           type="button"
           onClick={abrirCamera}
