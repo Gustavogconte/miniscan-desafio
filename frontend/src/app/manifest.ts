@@ -9,7 +9,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     scope: "/",
     display: "standalone",
-    orientation: "portrait",
+    // Em pé ou deitado: as telas se ajustam aos dois jeitos.
+    orientation: "any",
     background_color: "#f8fafc",
     theme_color: "#2563eb",
     categories: ["productivity", "utilities"],
