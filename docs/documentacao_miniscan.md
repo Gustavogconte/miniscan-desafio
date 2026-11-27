@@ -75,6 +75,8 @@ A extração de texto (extrair_texto_ocr), que o enunciado trata como funcionali
 
 A vantagem dessa arquitetura é que o OCR passou a rodar numa engine leve, o onnxruntime, sem depender de binários instalados no sistema operacional como o Tesseract e sem precisar do PyTorch no servidor, o que deixou a imagem Docker mais simples. A leitura também ficou mais robusta em fotos de celular com iluminação irregular: num teste com uma página com sombra forte, ruído e inclinação de 2,5 graus, o Tesseract leu 66% do texto da foto crua, enquanto o PaddleOCR leu 100%, incluindo todos os acentos. O custo é o tempo, cerca de 2,7 segundos por página no processador do meu computador, e por isso o front-end faz a leitura em segundo plano logo depois do recorte.
 
+Em 27/11/2026 troquei o motor de leitura pelo Indra OCR 1.2.0, da Datalab, que roda no mesmo onnxruntime e lê uma página densa em cerca de 1,7 segundo, contra cerca de 25 segundos do PP-OCRv5, os dois com uma thread. Sozinho, o Indra perdia acentos e linhas nas fotos em que a folha estava curvada, então a leitura ganhou três passos: antes do OCR, a página é aplanada (a inclinação das linhas é medida em seis faixas e desfeita altura por altura); depois, as linhas são ordenadas pela mesma regra de antes, e os acentos são corrigidos com cautela por um dicionário de português, que só mexe em palavra que não existe. Com isso, nas duas fotos reais com gabarito, o erro por caractere ficou em 0,17%. O PaddleOCR continua disponível como reserva. A comparação completa, com os conjuntos de teste e o efeito de cada passo, está em `docs/avaliacao-ocr.md`.
+
 Junto com o texto, a API sugere um nome para o documento (sugerir_titulo), que já aparece preenchido na tela de salvar. Como título costuma ter letra maior, ela escolhe a linha de letra mais alta na metade de cima da primeira página, desde que seja pelo menos 25% maior que a mediana das linhas, e numa página de letra toda igual, como uma carta ou um recibo, fica a primeira linha com palavras, que costuma ser o cabeçalho. No RG ou CNH o nome vem das palavras impressas no documento (CNH quando aparece Habilitação e RG quando aparece Identidade ou Registro Geral), e quando a página não tem texto vale Documento com a data.
 
 Por fim, o sistema junta todas as páginas processadas em um único arquivo PDF (gerar_pdf com img2pdf). Esse arquivo pode ser baixado ou enviado pelo menu nativo de compartilhamento do celular (navigator.share) direto do aparelho, e salvar no histórico é um passo à parte, que envia o PDF, as imagens e os textos para o armazenamento em nuvem (Supabase Storage) e para o banco.
@@ -159,7 +161,7 @@ sequenceDiagram
     actor U as Usuário (iOS/Android)
     participant PWA as Front-end (Next.js PWA)
     participant API as Back-end (FastAPI + OpenCV + ONNX)
-    participant OCR as PaddleOCR (ONNX)
+    participant OCR as Indra OCR (ONNX)
     participant SB as Supabase (Storage + Postgres)
 
     U->>PWA: Toca no botão da câmera ou escolhe da galeria
@@ -173,7 +175,7 @@ sequenceDiagram
     U->>PWA: Confere as páginas em tela cheia (zoom e foto original)
     PWA->>API: POST /extrair-ocr (foto original + cantos)
     API->>OCR: Envia a página retificada original, sem filtro
-    OCR-->>API: Retorna o texto em ordem de leitura (PP-OCRv5 latino)
+    OCR-->>API: Retorna o texto em ordem de leitura (página aplanada, acentos corrigidos)
     API-->>PWA: Retorna o texto OCR e o nome sugerido
     U->>PWA: Confirma a geração do PDF
     PWA->>API: POST /gerar-pdf (páginas ordenadas)
@@ -510,7 +512,7 @@ flowchart LR
     end
     subgraph VPS
         Caddy["Caddy<br/>HTTPS"]
-        API["API FastAPI<br/>OpenCV, PaddleOCR, DocAligner"]
+        API["API FastAPI<br/>OpenCV, Indra OCR, DocAligner"]
     end
     subgraph Supabase["Supabase Cloud"]
         BD[("PostgreSQL<br/>usuarios, sessoes,<br/>documents, document_pages")]

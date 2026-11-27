@@ -1,6 +1,6 @@
 # MiniScan API
 
-API em FastAPI que faz o processamento de imagem do MiniScan: detecta os cantos da folha, corrige a perspectiva, aplica os filtros, extrai o texto em português com o PaddleOCR e junta as páginas em um PDF. O OCR (modelos PP-OCRv5 latinos) roda no `onnxruntime`, sem binários externos e sem PyTorch. Os endpoints de visão não guardam estado.
+API em FastAPI que faz o processamento de imagem do MiniScan: detecta os cantos da folha, corrige a perspectiva, aplica os filtros, extrai o texto em português com o Indra OCR e junta as páginas em um PDF. O OCR roda no `onnxruntime`, sem binários externos e sem PyTorch: antes da leitura, a página é aplanada (as linhas ficam horizontais mesmo com a folha curvada), e depois as linhas são ordenadas e os acentos corrigidos com cautela por dicionário. O PaddleOCR PP-OCRv5 fica de reserva (`MINISCAN_MOTOR_OCR=paddle`). A comparação dos dois está em `docs/avaliacao-ocr.md`. Os endpoints de visão não guardam estado.
 
 Os cantos da folha vêm primeiro do modelo [DocAligner](https://github.com/DocsaidLab/DocAligner), do DocsaidLab (FastViT-SA24 em ONNX, licença Apache-2.0 para o código e os pesos), que também roda no `onnxruntime` (`app/visao/docaligner.py`). Quando o modelo não acha a folha, fica com confiança abaixo de 0,7 ou devolve um quadrilátero que o recorte recusaria, a API usa o pipeline clássico com OpenCV (`app/visao/bordas.py`). Os testes que levaram a essa combinação estão na seção 3 da `docs/documentacao_miniscan.md`. A documentação interativa fica em `/docs` quando o servidor está rodando.
 
@@ -50,7 +50,7 @@ cp .env.example .env   # preencha a URL e a chave secreta do Supabase
 uv run uvicorn app.main:app --reload --env-file .env
 ```
 
-Na primeira execução, o RapidOCR baixa os modelos do PaddleOCR (cerca de 15 MB) e guarda no ambiente virtual. O modelo de cantos vem da versão 1.1.1 publicada no GitHub do DocAligner, com o hash SHA-256 conferido, e fica em `backend/modelos/`, fora do Git. Sem ele, a API funciona e detecta os cantos só com o OpenCV, e o `/saude` mostra `docaligner_disponivel: false`. Os modelos são carregados uma única vez, na subida do servidor.
+Os modelos do Indra (cerca de 6 MB: detector de linhas, leitor latino e orientação da página) são baixados com `uv run python -m app.modelos_indra`, que confere o SHA-256 e guarda em `backend/modelos/indra/`, fora do Git, junto com a licença dos pesos. Os do PaddleOCR (cerca de 15 MB), usados só com `MINISCAN_MOTOR_OCR=paddle`, o RapidOCR baixa na primeira execução. O modelo de cantos vem da versão 1.1.1 publicada no GitHub do DocAligner, com o hash SHA-256 conferido, e fica em `backend/modelos/`, fora do Git. Sem ele, a API funciona e detecta os cantos só com o OpenCV, e o `/saude` mostra `docaligner_disponivel: false`. Os modelos são carregados uma única vez, na subida do servidor.
 
 ## Testes e lint
 
@@ -69,7 +69,7 @@ docker build -t miniscan-api .
 docker run --rm -p 8000:8000 -e MINISCAN_ORIGENS_CORS=http://localhost:3000 miniscan-api
 ```
 
-A imagem usa `python:3.11-slim`, instala as dependências do `requirements.txt` (gerado do `uv.lock`, com versões e hashes fixos) e baixa durante o build os modelos do PaddleOCR e o modelo de cantos, que fica em `/srv/modelos`. A imagem respeita a variável `PORT` das plataformas de hospedagem. Depois de mudar dependências, regenere o `requirements.txt` com `uv export --no-dev --format requirements-txt --no-emit-project -o requirements.txt`.
+A imagem usa `python:3.11-slim`, instala as dependências do `requirements.txt` (gerado do `uv.lock`, com versões e hashes fixos) e baixa durante o build os modelos do Indra, os do PaddleOCR (reserva) e o modelo de cantos, que ficam em `/srv/modelos`. A imagem respeita a variável `PORT` das plataformas de hospedagem. Depois de mudar dependências, regenere o `requirements.txt` com `uv export --no-dev --format requirements-txt --no-emit-project -o requirements.txt`.
 
 ## Deploy numa VPS com Docker Compose
 

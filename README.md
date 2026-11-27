@@ -4,7 +4,7 @@ O MiniScan é um aplicativo de digitalização de documentos inspirado no CamSca
 
 Logo depois de cada foto, a API acha os cantos da folha (modelo DocAligner, com o OpenCV de reserva), e a pessoa confere o recorte antes de seguir. Há também um modo para documentos de identidade (RG ou CNH), que monta frente e verso numa folha A4, ampliados até o dobro do tamanho real.
 
-A interface é feita em Next.js com Tailwind CSS. O processamento de imagem fica em uma API Python (FastAPI, OpenCV, PaddleOCR em ONNX Runtime e img2pdf), e o histórico e os arquivos ficam no Supabase (PostgreSQL e Storage). Cada pessoa entra com e-mail e senha e vê só os próprios documentos: o login é feito pela própria API, com a senha guardada em hash Argon2id, e o aplicativo só fala com a API, nunca direto com o banco.
+A interface é feita em Next.js com Tailwind CSS. O processamento de imagem fica em uma API Python (FastAPI, OpenCV, Indra OCR em ONNX Runtime e img2pdf), e o histórico e os arquivos ficam no Supabase (PostgreSQL e Storage). Cada pessoa entra com e-mail e senha e vê só os próprios documentos: o login é feito pela própria API, com a senha guardada em hash Argon2id, e o aplicativo só fala com a API, nunca direto com o banco.
 
 ## Estrutura do repositório
 
@@ -18,7 +18,7 @@ A interface é feita em Next.js com Tailwind CSS. O processamento de imagem fica
 ├── prototype/                 # Protótipo interativo de UI/UX
 ├── supabase/
 │   └── migrations/            # Schema, índices FTS, triggers, RLS e rollback
-├── backend/                   # FastAPI + OpenCV + PaddleOCR (ONNX)
+├── backend/                   # FastAPI + OpenCV + Indra OCR (ONNX)
 ├── frontend/                  # Next.js PWA: câmera, recorte, editor, login e histórico
 ├── deploy/
 │   ├── README.md              # Onde cada parte roda e como fazer um novo deploy
