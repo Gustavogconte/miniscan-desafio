@@ -64,7 +64,10 @@ def inclinacao_da_faixa(tinta: np.ndarray) -> float:
         cisalhada = cv2.warpAffine(
             pequena, cisalhamento, (pw, ph), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP
         )
-        valor = float((cisalhada.sum(axis=1) ** 2).sum())
+        # Somas em float64: em float32 a ordem das somas mudaria o resultado, e o motor
+        # nativo do APK precisa escolher o mesmo ângulo.
+        perfil = cisalhada.sum(axis=1, dtype=np.float64)
+        valor = float((perfil**2).sum())
         if valor > nitidez:
             melhor, nitidez = float(angulo), valor
     return melhor
