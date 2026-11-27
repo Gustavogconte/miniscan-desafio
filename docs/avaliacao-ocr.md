@@ -159,7 +159,7 @@ O emulador (Android 15, x86_64, 4 núcleos) roda no mesmo notebook da seção 5,
 
 ## 8. Licença
 
-Os pesos do Indra são distribuídos sob a AI Pubs Open RAIL-M License (Modified), cuja cópia está em `docs/licencas/indra-ocr-pesos.txt`. Ela libera o uso de pesquisa e o pessoal, restringe o uso por quem teve receita ou investimento acima de US$ 5 milhões (fora pesquisa e uso pessoal) e por quem oferece produto que concorre com os da Datalab, aplica a mesma licença ao texto gerado e pede crédito com link e cópia da licença junto desse texto. Quem recebe o modelo, como quem instala o APK, precisa aceitar as restrições de uso num termo. O MiniScan é um projeto de Iniciação Científica: o crédito aparece no app onde o texto lido é mostrado, a cópia da licença é publicada com o app, e o termo de uso no cadastro entra antes da publicação da nova versão (`AVISOS-DE-TERCEIROS.md`).
+Os pesos do Indra são distribuídos sob a AI Pubs Open RAIL-M License (Modified), cuja cópia está em `docs/licencas/indra-ocr-pesos.txt`. Ela libera o uso de pesquisa e o pessoal, restringe o uso por quem teve receita ou investimento acima de US$ 5 milhões (fora pesquisa e uso pessoal) e por quem oferece produto que concorre com os da Datalab, aplica a mesma licença ao texto gerado e pede crédito com link e cópia da licença junto desse texto. Quem recebe o modelo, como quem instala o APK, precisa aceitar as restrições de uso num termo. O MiniScan é um projeto de Iniciação Científica: o crédito aparece no app onde o texto lido é mostrado, a cópia da licença é publicada com o app, e os termos de uso do app (`/termos`), com as restrições da licença, são aceitos no cadastro e, por quem já tinha conta, antes de continuar (`AVISOS-DE-TERCEIROS.md`).
 
 ## 9. Histórico das decisões
 
