@@ -26,6 +26,7 @@ export default function TelaEntrar() {
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [senhaVisivel, setSenhaVisivel] = useState(false);
+  const [aceitouTermos, setAceitouTermos] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const campoErro = useRef<HTMLParagraphElement>(null);
@@ -43,10 +44,14 @@ export default function TelaEntrar() {
       setErro(`A senha precisa ter pelo menos ${TAMANHO_MINIMO_SENHA} caracteres.`);
       return;
     }
+    if (cadastro && !aceitouTermos) {
+      setErro("Para criar a conta, aceite os termos de uso.");
+      return;
+    }
     setEnviando(true);
     setErro(null);
     try {
-      if (cadastro) await cadastrar(nome, email, senha);
+      if (cadastro) await cadastrar(nome, email, senha, aceitouTermos);
       else await entrar(email, senha);
       // A sessão gravada faz a guarda trocar de tela; este componente desmonta.
     } catch (falha) {
@@ -177,6 +182,26 @@ export default function TelaEntrar() {
                 </p>
               )}
             </div>
+
+            {cadastro && (
+              <label className="flex items-start gap-3 text-sm leading-snug text-texto-secundario">
+                <input
+                  type="checkbox"
+                  name="aceite"
+                  required
+                  checked={aceitouTermos}
+                  onChange={(e) => setAceitouTermos(e.target.checked)}
+                  className="mt-0.5 size-5 shrink-0 accent-primaria"
+                />
+                <span>
+                  Li e aceito os{" "}
+                  <a href="/termos" target="_blank" rel="noopener" className="font-semibold text-primaria underline">
+                    termos de uso
+                  </a>
+                  , com as regras de uso da leitura do texto.
+                </span>
+              </label>
+            )}
 
             <p
               id="erro-entrada"

@@ -16,6 +16,8 @@ export interface UsuarioSessao {
   id: string;
   nome: string;
   email: string;
+  /** A conta ainda não aceitou a versão atual dos termos de uso (a guarda leva a /termos). */
+  termos_pendentes?: boolean;
 }
 
 export interface Sessao {
@@ -80,6 +82,13 @@ export function guardarSessao(sessao: Sessao) {
 
 export function encerrarSessao() {
   gravarTexto(null);
+}
+
+/** Marca na sessão guardada se a conta ainda precisa aceitar os termos de uso. */
+export function marcarTermosPendentes(pendentes: boolean) {
+  const sessao = obterSessao();
+  if (!sessao || Boolean(sessao.usuario.termos_pendentes) === pendentes) return;
+  guardarSessao({ ...sessao, usuario: { ...sessao.usuario, termos_pendentes: pendentes } });
 }
 
 function assinar(ouvinte: () => void) {

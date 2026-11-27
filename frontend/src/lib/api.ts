@@ -1,4 +1,11 @@
-import { encerrarSessao, guardarSessao, obterSessao, type Sessao, type UsuarioSessao } from "@/lib/sessao";
+import {
+  encerrarSessao,
+  guardarSessao,
+  marcarTermosPendentes,
+  obterSessao,
+  type Sessao,
+  type UsuarioSessao,
+} from "@/lib/sessao";
 import type { Cantos, Deteccao, DocumentoCompleto, DocumentoHistorico, Filtro, FormatoCartao } from "@/lib/tipos";
 
 const URL_API = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
@@ -15,7 +22,9 @@ class ErroApi extends Error {
 
 /**
  * Chama a API com o token da sessão. Se a API recusar a sessão (401), ela é apagada
- * do aparelho, e a guarda do layout leva a pessoa para a tela de entrada.
+ * do aparelho, e a guarda do layout leva a pessoa para a tela de entrada. Se a conta
+ * ainda não aceitou os termos de uso (403 com o código "termos_pendentes"), a guarda
+ * leva para a tela dos termos.
  */
 async function chamar(caminho: string, init: RequestInit = {}): Promise<Response> {
   const token = obterSessao()?.token;
@@ -30,14 +39,18 @@ async function chamar(caminho: string, init: RequestInit = {}): Promise<Response
   }
   if (!resposta.ok) {
     let detalhe = `O servidor respondeu com erro ${resposta.status}.`;
+    let codigo: string | undefined;
     try {
       const corpoErro = await resposta.json();
       if (typeof corpoErro?.detail === "string") detalhe = corpoErro.detail;
+      if (typeof corpoErro?.codigo === "string") codigo = corpoErro.codigo;
     } catch {
       // resposta sem JSON: mantém a mensagem genérica
     }
-    // Só derruba a sessão que foi enviada: um 401 de senha errada em /entrar não conta.
-    if (resposta.status === 401 && token && obterSessao()?.token === token) encerrarSessao();
+    // Só mexe na sessão que foi enviada: um 401 de senha errada em /entrar não conta.
+    const mesmaSessao = Boolean(token) && obterSessao()?.token === token;
+    if (resposta.status === 401 && mesmaSessao) encerrarSessao();
+    if (resposta.status === 403 && codigo === "termos_pendentes" && mesmaSessao) marcarTermosPendentes(true);
     throw new ErroApi(detalhe, resposta.status);
   }
   return resposta;
@@ -72,8 +85,14 @@ export async function entrar(email: string, senha: string): Promise<Sessao> {
   return abrirSessao(await enviarJson("/entrar", { email, senha }));
 }
 
-export async function cadastrar(nome: string, email: string, senha: string): Promise<Sessao> {
-  return abrirSessao(await enviarJson("/cadastrar", { nome, email, senha }));
+export async function cadastrar(nome: string, email: string, senha: string, aceitouTermos: boolean): Promise<Sessao> {
+  return abrirSessao(await enviarJson("/cadastrar", { nome, email, senha, aceitou_termos: aceitouTermos }));
+}
+
+/** Registra que a conta aceitou a versão atual dos termos de uso. */
+export async function aceitarTermos(): Promise<void> {
+  await chamar("/aceitar-termos", { method: "POST" });
+  marcarTermosPendentes(false);
 }
 
 /** Encerra a sessão no servidor e no aparelho. Sem internet, sai do aparelho mesmo assim. */
