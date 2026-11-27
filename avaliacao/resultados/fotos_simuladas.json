@@ -1,0 +1,92 @@
+{
+ "indra+aplanar+dicionario": {
+  "paginas": 12,
+  "cer": 0.00040205413110619713,
+  "acentuadas": 1243,
+  "acentuadas_certas": 1233,
+  "acentuadas_outro_acento": 10,
+  "palavras": 8365,
+  "palavras_certas": 8347,
+  "s_por_pagina": 2.986333333333333
+ },
+ "indra+aplanar": {
+  "paginas": 12,
+  "cer": 0.0002741278166633162,
+  "acentuadas": 1243,
+  "acentuadas_certas": 1237,
+  "acentuadas_outro_acento": 6,
+  "palavras": 8365,
+  "palavras_certas": 8354,
+  "s_por_pagina": 2.985583333333333
+ },
+ "indra+dicionario": {
+  "paginas": 12,
+  "cer": 0.00040205413110619713,
+  "acentuadas": 1243,
+  "acentuadas_certas": 1233,
+  "acentuadas_outro_acento": 10,
+  "palavras": 8365,
+  "palavras_certas": 8347,
+  "s_por_pagina": 2.9778333333333333
+ },
+ "indra-original": {
+  "paginas": 12,
+  "cer": 0.00031067819221842504,
+  "acentuadas": 1243,
+  "acentuadas_certas": 1236,
+  "acentuadas_outro_acento": 7,
+  "palavras": 8365,
+  "palavras_certas": 8352,
+  "s_por_pagina": 3.3899166666666667
+ },
+ "indra": {
+  "paginas": 12,
+  "cer": 0.0002741278166633162,
+  "acentuadas": 1243,
+  "acentuadas_certas": 1237,
+  "acentuadas_outro_acento": 6,
+  "palavras": 8365,
+  "palavras_certas": 8354,
+  "s_por_pagina": 2.9766666666666666
+ },
+ "paddle+aplanar+dicionario": {
+  "paginas": 12,
+  "cer": 0.0006944571355470677,
+  "acentuadas": 1243,
+  "acentuadas_certas": 1233,
+  "acentuadas_outro_acento": 9,
+  "palavras": 8365,
+  "palavras_certas": 8340,
+  "s_por_pagina": 27.587416666666666
+ },
+ "paddle+aplanar": {
+  "paginas": 12,
+  "cer": 0.0005482556333266324,
+  "acentuadas": 1243,
+  "acentuadas_certas": 1238,
+  "acentuadas_outro_acento": 4,
+  "palavras": 8365,
+  "palavras_certas": 8348,
+  "s_por_pagina": 27.586666666666662
+ },
+ "paddle+dicionario": {
+  "paginas": 12,
+  "cer": 0.0006944571355470677,
+  "acentuadas": 1243,
+  "acentuadas_certas": 1233,
+  "acentuadas_outro_acento": 9,
+  "palavras": 8365,
+  "palavras_certas": 8340,
+  "s_por_pagina": 31.489833333333333
+ },
+ "paddle": {
+  "paginas": 12,
+  "cer": 0.0005482556333266324,
+  "acentuadas": 1243,
+  "acentuadas_certas": 1238,
+  "acentuadas_outro_acento": 4,
+  "palavras": 8365,
+  "palavras_certas": 8348,
+  "s_por_pagina": 31.488833333333332
+ }
+}

@@ -1,0 +1,92 @@
+{
+ "indra+aplanar+dicionario": {
+  "paginas": 8,
+  "cer": 0.0008799408679736722,
+  "acentuadas": 982,
+  "acentuadas_certas": 976,
+  "acentuadas_outro_acento": 5,
+  "palavras": 4191,
+  "palavras_certas": 4180,
+  "s_por_pagina": 2.909625
+ },
+ "indra+aplanar": {
+  "paginas": 8,
+  "cer": 0.0010559290415684066,
+  "acentuadas": 982,
+  "acentuadas_certas": 971,
+  "acentuadas_outro_acento": 10,
+  "palavras": 4191,
+  "palavras_certas": 4175,
+  "s_por_pagina": 2.90925
+ },
+ "indra+dicionario": {
+  "paginas": 8,
+  "cer": 0.0009151385026926191,
+  "acentuadas": 982,
+  "acentuadas_certas": 975,
+  "acentuadas_outro_acento": 7,
+  "palavras": 4191,
+  "palavras_certas": 4179,
+  "s_por_pagina": 2.95375
+ },
+ "indra-original": {
+  "paginas": 8,
+  "cer": 0.10365703424729858,
+  "acentuadas": 982,
+  "acentuadas_certas": 970,
+  "acentuadas_outro_acento": 12,
+  "palavras": 4191,
+  "palavras_certas": 4174,
+  "s_por_pagina": 3.27075
+ },
+ "indra": {
+  "paginas": 8,
+  "cer": 0.0010911266762873536,
+  "acentuadas": 982,
+  "acentuadas_certas": 970,
+  "acentuadas_outro_acento": 12,
+  "palavras": 4191,
+  "palavras_certas": 4174,
+  "s_por_pagina": 2.953
+ },
+ "paddle+aplanar+dicionario": {
+  "paginas": 8,
+  "cer": 0.0006687550596599909,
+  "acentuadas": 982,
+  "acentuadas_certas": 977,
+  "acentuadas_outro_acento": 5,
+  "palavras": 4191,
+  "palavras_certas": 4183,
+  "s_por_pagina": 29.394375
+ },
+ "paddle+aplanar": {
+  "paginas": 8,
+  "cer": 0.0009855337721305128,
+  "acentuadas": 982,
+  "acentuadas_certas": 968,
+  "acentuadas_outro_acento": 14,
+  "palavras": 4191,
+  "palavras_certas": 4174,
+  "s_por_pagina": 29.393874999999998
+ },
+ "paddle+dicionario": {
+  "paginas": 8,
+  "cer": 0.0007743479638168315,
+  "acentuadas": 982,
+  "acentuadas_certas": 976,
+  "acentuadas_outro_acento": 5,
+  "palavras": 4191,
+  "palavras_certas": 4180,
+  "s_por_pagina": 31.26925
+ },
+ "paddle": {
+  "paginas": 8,
+  "cer": 0.0010911266762873536,
+  "acentuadas": 982,
+  "acentuadas_certas": 967,
+  "acentuadas_outro_acento": 14,
+  "palavras": 4191,
+  "palavras_certas": 4171,
+  "s_por_pagina": 31.268375
+ }
+}

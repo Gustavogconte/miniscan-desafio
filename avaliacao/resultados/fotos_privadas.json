@@ -1,0 +1,74 @@
+{
+ "indra+aplanar+dicionario": {
+  "paginas": 14,
+  "no_dicionario": 0.8221453287197232,
+  "acentuadas_da_referencia": 554,
+  "acentuadas_iguais": 532,
+  "acento_a_mais": 7,
+  "s_por_pagina": 3.5437857142857143
+ },
+ "indra+aplanar": {
+  "paginas": 14,
+  "no_dicionario": 0.813840830449827,
+  "acentuadas_da_referencia": 554,
+  "acentuadas_iguais": 511,
+  "acento_a_mais": 8,
+  "s_por_pagina": 3.542785714285714
+ },
+ "indra+dicionario": {
+  "paginas": 14,
+  "no_dicionario": 0.8057880055788006,
+  "acentuadas_da_referencia": 554,
+  "acentuadas_iguais": 506,
+  "acento_a_mais": 8,
+  "s_por_pagina": 2.1937857142857142
+ },
+ "indra-original": {
+  "paginas": 14,
+  "no_dicionario": 0.7929836748871136,
+  "acentuadas_da_referencia": 554,
+  "acentuadas_iguais": 471,
+  "acento_a_mais": 11,
+  "s_por_pagina": 2.7753571428571426
+ },
+ "indra": {
+  "paginas": 14,
+  "no_dicionario": 0.791492329149233,
+  "acentuadas_da_referencia": 554,
+  "acentuadas_iguais": 471,
+  "acento_a_mais": 9,
+  "s_por_pagina": 2.192642857142857
+ },
+ "paddle+aplanar+dicionario": {
+  "paginas": 14,
+  "no_dicionario": 0.8291248702870979,
+  "acentuadas_da_referencia": 554,
+  "acentuadas_iguais": 553,
+  "acento_a_mais": 4,
+  "s_por_pagina": 9.288214285714286
+ },
+ "paddle+aplanar": {
+  "paginas": 14,
+  "no_dicionario": 0.8263576617087512,
+  "acentuadas_da_referencia": 554,
+  "acentuadas_iguais": 552,
+  "acento_a_mais": 2,
+  "s_por_pagina": 9.287928571428571
+ },
+ "paddle+dicionario": {
+  "paginas": 14,
+  "no_dicionario": 0.8304033092037229,
+  "acentuadas_da_referencia": 554,
+  "acentuadas_iguais": 554,
+  "acento_a_mais": 5,
+  "s_por_pagina": 9.21342857142857
+ },
+ "paddle": {
+  "paginas": 14,
+  "no_dicionario": 0.827300930713547,
+  "acentuadas_da_referencia": 554,
+  "acentuadas_iguais": 554,
+  "acento_a_mais": 0,
+  "s_por_pagina": 9.213142857142858
+ }
+}
