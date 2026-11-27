@@ -1,7 +1,19 @@
-"""Extração de texto com PaddleOCR (modelos PP-OCRv5 latinos em ONNX, via RapidOCR).
+"""Extração de texto da página: o motor de leitura e o que vem antes e depois dele.
 
-O modelo latino cobre o português com acentos. Tudo roda no onnxruntime, sem
-binários instalados no sistema operacional e sem PyTorch.
+O motor padrão é o Indra OCR 1.2.0, da Datalab; o PaddleOCR PP-OCRv5 latino fica de
+reserva (``MINISCAN_MOTOR_OCR``, ver ``app.motores_ocr``). Os dois leem o português com
+acentos e rodam no onnxruntime, sem binários instalados no sistema e sem PyTorch.
+
+A leitura de uma página (``ler_pagina``) tem quatro passos:
+
+1. a página retificada é aplanada (``app.visao.aplanar``): as linhas ficam horizontais
+   mesmo com a folha curvada;
+2. o motor devolve as caixas e os textos;
+3. ``agrupar_em_linhas`` põe as caixas na ordem natural de leitura, uma linha por linha
+   impressa (no lugar do modelo de ordem do Indra, que embaralhou parágrafos em testes);
+4. a correção cautelosa de acentos (``app.ortografia``) e a sugestão do título.
+
+A comparação dos motores e de cada passo está em docs/avaliacao-ocr.md.
 """
 
 import logging
@@ -14,10 +26,13 @@ import cv2
 import numpy as np
 
 from app.config import configuracoes
+from app.motores_ocr import LeituraBruta, criar_motor
+from app.ortografia import corrigir_acentos, vocabulario
+from app.visao.aplanar import aplanar_pagina
 
 logger = logging.getLogger(__name__)
 
-IDIOMA_OCR = "latin"  # modelo multilíngue latino: português, espanhol, inglês, francês...
+IDIOMA_OCR = "latin"  # os dois motores usam o leitor latino: português, espanhol, inglês...
 # Duas caixas estão na mesma linha quando o centro vertical difere menos que
 # esta fração da altura mediana das caixas.
 TOLERANCIA_LINHA = 0.5
@@ -56,14 +71,6 @@ class LeituraOcr:
 
 class OcrIndisponivelError(RuntimeError):
     """O motor de OCR não pôde ser carregado (modelos ausentes ou falha no onnxruntime)."""
-
-
-def _aquecer(motor) -> None:
-    imagem = np.full((80, 360, 3), 255, np.uint8)
-    cv2.putText(imagem, "MiniScan 2026", (12, 55), cv2.FONT_HERSHEY_SIMPLEX, 1.4, (0, 0, 0), 3)
-    resultado = motor(imagem)
-    if not resultado.txts:
-        raise RuntimeError("o OCR não reconheceu o texto de aquecimento")
 
 
 class MotorOcr:
@@ -109,29 +116,10 @@ class MotorOcr:
     @staticmethod
     def _carregar():
         try:
-            from rapidocr import LangRec, ModelType, OCRVersion, RapidOCR
-
-            parametros = {
-                "Global.log_level": "error",
-                # Páginas já chegam retificadas e em pé: o classificador de
-                # orientação de linha só custaria tempo.
-                "Global.use_cls": False,
-                "Det.ocr_version": OCRVersion.PPOCRV5,
-                "Det.model_type": ModelType.MOBILE,
-                "Rec.ocr_version": OCRVersion.PPOCRV5,
-                "Rec.model_type": ModelType.MOBILE,
-                "Rec.lang_type": LangRec.LATIN,
-            }
-            if configuracoes.threads_onnx:
-                parametros["EngineConfig.onnxruntime.intra_op_num_threads"] = (
-                    configuracoes.threads_onnx
-                )
-                parametros["EngineConfig.onnxruntime.inter_op_num_threads"] = 1
-            motor = RapidOCR(params=parametros)
-            # O RapidOCR só baixa e carrega os modelos na primeira leitura. Ler uma
-            # imagem com texto aqui força isso agora: no build do Docker os modelos
-            # ficam na imagem, e /saude só diz "disponível" se o OCR funciona mesmo.
-            _aquecer(motor)
+            motor = criar_motor(configuracoes.motor_ocr, configuracoes.threads_onnx)
+            # A lista de palavras da correção de acentos também carrega agora, e não na
+            # primeira página lida.
+            vocabulario()
             return motor
         except Exception as erro:
             # O detalhe fica no log; o cliente recebe uma mensagem genérica.
@@ -139,7 +127,7 @@ class MotorOcr:
             raise OcrIndisponivelError("A leitura do texto está indisponível agora.") from erro
 
     @classmethod
-    def ler(cls, imagem: np.ndarray):
+    def ler(cls, imagem: np.ndarray) -> LeituraBruta:
         motor = cls.obter()
         with cls._trava_leitura:
             return motor(imagem)
@@ -178,7 +166,9 @@ def agrupar_em_linhas(caixas: Sequence[np.ndarray], textos: Sequence[str]) -> li
 
     O detector devolve caixas soltas. Depois de desfazer a inclinação da página, caixas
     com centro vertical próximo formam uma linha; dentro da linha, a ordem é pela
-    borda esquerda.
+    borda esquerda. As caixas do Indra são retas (sem giro): numa página torta, a de uma
+    linha comprida fica mais alta que a letra e a tolerância engole a linha vizinha. Por
+    isso a página chega aplanada (``app.visao.aplanar``), com as linhas horizontais.
     """
     if not textos:
         return []
@@ -281,29 +271,34 @@ def sugerir_titulo(linhas: Sequence[Linha], altura_pagina: float) -> str:
     return _encurtar(_so_palavras(escolhida.texto))
 
 
-def ler_pagina(imagem: np.ndarray) -> LeituraOcr:
+def ler_pagina(imagem: np.ndarray, *, aplanar: bool = True, corrigir: bool = True) -> LeituraOcr:
     """Lê o texto da página retificada ORIGINAL (sem filtro) e sugere um nome.
 
-    A rede do PaddleOCR usa os gradientes suaves (anti-aliasing) das bordas das letras;
-    a binarização do filtro P&B destrói esses gradientes. Com texto pequeno, ler a
-    versão P&B derruba a acurácia de ~99% para ~35%, então o P&B fica só para a
-    tela e o PDF.
+    Os leitores dos dois motores usam os gradientes suaves (anti-aliasing) das bordas das
+    letras, e a binarização do filtro P&B destrói esses gradientes: com texto pequeno, ler
+    a versão P&B derrubava a acurácia do PP-OCRv5 de ~99% para ~35%. Então o P&B fica só
+    para a tela e o PDF. ``aplanar`` e ``corrigir`` desligam o aplanamento da página e a
+    correção de acentos, para a avaliação medir o efeito de cada um.
     """
     if imagem.ndim == 2:
         imagem = cv2.cvtColor(imagem, cv2.COLOR_GRAY2BGR)
     try:
-        resultado = MotorOcr.ler(imagem)
+        pagina = aplanar_pagina(imagem) if aplanar else imagem
+        leitura = MotorOcr.ler(pagina)
     except OcrIndisponivelError:
         raise
     except Exception as erro:
         logger.exception("Falha ao executar o OCR")
         raise OcrIndisponivelError("Não foi possível ler o texto desta página.") from erro
-    if resultado.boxes is None or resultado.txts is None:
-        return LeituraOcr(texto="", titulo="")
-    linhas = agrupar_em_linhas(list(resultado.boxes), list(resultado.txts))
+    linhas = agrupar_em_linhas(leitura.caixas, leitura.textos)
+    if corrigir:
+        linhas = [
+            Linha(texto=corrigir_acentos(linha.texto), centro_y=linha.centro_y, altura=linha.altura)
+            for linha in linhas
+        ]
     return LeituraOcr(
         texto="\n".join(linha.texto for linha in linhas),
-        titulo=sugerir_titulo(linhas, imagem.shape[0]),
+        titulo=sugerir_titulo(linhas, leitura.altura_pagina),
     )
 
 

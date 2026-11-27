@@ -28,13 +28,19 @@ jobs:
         with:
           path: backend/.venv/lib/python3.11/site-packages/rapidocr/models
           key: modelos-rapidocr-${{ hashFiles('backend/uv.lock') }}
-      # Modelo de cantos (83 MB): o comando só baixa se faltar ou se o SHA-256 não bater,
-      # e testa a carga. Sem ele, o conftest.py recusa rodar os testes no CI.
+      # Modelo de cantos (83 MB) e modelos do Indra OCR (~6 MB): os comandos só baixam o
+      # que faltar ou não conferir com o SHA-256, e testam a carga. Sem eles, o conftest.py
+      # recusa rodar os testes no CI.
       - uses: actions/cache@v4
         with:
           path: backend/modelos
-          key: modelo-docaligner-${{ hashFiles('backend/app/visao/docaligner.py') }}
+          key: modelos-${{ hashFiles('backend/app/visao/docaligner.py', 'backend/app/modelos_indra.py') }}
       - run: uv run python -m app.visao.docaligner
+      - run: uv run python -m app.modelos_indra
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run pytest
+      # O motor de reserva (PP-OCRv5) passa pelos mesmos testes de leitura.
+      - run: uv run pytest tests/test_pdf_ocr.py tests/test_aplanar.py
+        env:
+          MINISCAN_MOTOR_OCR: paddle

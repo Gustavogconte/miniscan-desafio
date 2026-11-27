@@ -42,6 +42,7 @@ class RespostaOcr(BaseModel):
 class RespostaSaude(BaseModel):
     status: str
     ocr_disponivel: bool
+    motor_ocr: str = Field(description="O motor de leitura do texto: indra (padrão) ou paddle.")
     docaligner_disponivel: bool = Field(
         description="Falso quando o modelo de cantos não carregou e só o OpenCV detecta a folha."
     )

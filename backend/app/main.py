@@ -174,7 +174,7 @@ def criar_app() -> FastAPI:
         title="MiniScan API",
         version="0.2.0",
         description="Detecção de cantos, correção de perspectiva, filtros, OCR em português "
-        "(PaddleOCR) e geração de PDF.",
+        "(Indra OCR, com o PP-OCRv5 de reserva) e geração de PDF.",
         lifespan=_ciclo_de_vida,
     )
     # Middlewares, de dentro para fora: sessão, tamanho do corpo e CORS. O CORS fica

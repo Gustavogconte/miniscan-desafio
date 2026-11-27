@@ -20,9 +20,14 @@ RUN pip install --require-hashes -r requirements.txt
 
 COPY app ./app
 
-# Baixa os modelos do PaddleOCR (PP-OCRv5 latino) durante o build, para o
-# container nunca depender de download em produção.
-RUN python -c "from app.ocr import MotorOcr; MotorOcr.obter()"
+# Baixa os modelos do Indra OCR, o motor de leitura padrão (detector, leitor latino e
+# orientação, ~6 MB), do Hugging Face, confere o SHA-256 e testa a carga. Ficam em
+# /srv/modelos/indra, fora do git, com a licença dos pesos ao lado.
+RUN python -m app.modelos_indra
+
+# Baixa os modelos do PaddleOCR (PP-OCRv5 latino), o motor de reserva
+# (MINISCAN_MOTOR_OCR=paddle), para o container nunca depender de download em produção.
+RUN MINISCAN_MOTOR_OCR=paddle python -c "from app.ocr import MotorOcr; MotorOcr.obter()"
 
 # Baixa o modelo de cantos (DocAligner, 83 MB) da release do GitHub, confere o
 # SHA-256 e testa a carga no onnxruntime. Fica em /srv/modelos, fora do git.

@@ -18,6 +18,11 @@ def _ler_origens_cors() -> list[str]:
     return [origem.strip() for origem in valor.split(",") if origem.strip()]
 
 
+def _ler_motor_ocr() -> str:
+    """O motor de leitura do texto: ``indra`` (o padrão) ou ``paddle`` (o PP-OCRv5)."""
+    return os.getenv("MINISCAN_MOTOR_OCR", "indra").strip().lower() or "indra"
+
+
 def _ler_threads_onnx() -> int:
     """Threads do onnxruntime no OCR e no detector de cantos; 0 = uma por núcleo da máquina."""
     valor = os.getenv("MINISCAN_THREADS_ONNX", "").strip()
@@ -42,6 +47,8 @@ class Configuracoes:
     # máquina e abre uma thread para cada, que ficam disputando o mesmo núcleo: com 5
     # pessoas ao mesmo tempo, o OCR de uma página passou de 3 s para mais de 60 s.
     threads_onnx: int = field(default_factory=_ler_threads_onnx)
+    # Indra OCR (padrão) ou PP-OCRv5 (reserva); a comparação está em docs/avaliacao-ocr.md.
+    motor_ocr: str = field(default_factory=_ler_motor_ocr)
 
     @property
     def persistencia_configurada(self) -> bool:

@@ -4,6 +4,7 @@ import cv2
 import numpy as np
 import pytest
 
+from app.ocr import ler_pagina, ocr_disponivel
 from app.visao.aplanar import aplanar_pagina, inclinacoes_por_faixa
 
 LINHAS = [
@@ -74,3 +75,12 @@ def test_aceita_imagem_em_tons_de_cinza():
     aplanada = aplanar_pagina(curvada)
     assert aplanada.shape == curvada.shape
     assert max(abs(a) for a in graus(aplanada)) <= 0.2
+
+
+@pytest.mark.skipif(not ocr_disponivel(), reason="Modelos de OCR indisponíveis")
+def test_ler_pagina_curvada_mantem_a_ordem_das_linhas():
+    leitura = ler_pagina(curvar(pagina_com_texto(), -2.0, -0.6))
+    lidas = [linha.upper() for linha in leitura.texto.splitlines()]
+    assert len(lidas) == len(LINHAS)
+    for esperada, lida in zip(LINHAS, lidas, strict=True):
+        assert esperada.split()[0].upper() in lida

@@ -24,6 +24,7 @@ def test_saude():
     assert resposta.status_code == 200
     assert resposta.json()["status"] == "ok"
     assert isinstance(resposta.json()["docaligner_disponivel"], bool)
+    assert resposta.json()["motor_ocr"] in ("indra", "paddle")
 
 
 def test_detectar_cantos(foto_documento_jpeg):

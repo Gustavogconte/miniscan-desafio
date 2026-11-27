@@ -102,6 +102,7 @@ def rota_saude() -> RespostaSaude:
     return RespostaSaude(
         status="ok",
         ocr_disponivel=ocr_disponivel(),
+        motor_ocr=configuracoes.motor_ocr,
         docaligner_disponivel=docaligner_disponivel(),
         persistencia_configurada=configuracoes.persistencia_configurada,
     )
