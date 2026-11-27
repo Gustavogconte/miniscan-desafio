@@ -81,7 +81,7 @@ O build leva uns 3 minutos e usa os 2 núcleos da VPS nesse tempo. Evite o horá
 2. No painel do Supabase, SQL Editor → New query → cole o arquivo inteiro → Run.
 3. Tabela nova já nasce fechada para a chave pública, porque a migração `20261118000004` tirou esse acesso padrão. Função nova, não: o PostgreSQL deixa qualquer papel executar. Feche com `REVOKE EXECUTE ON FUNCTION ... FROM PUBLIC, anon, authenticated;`, como na `20261118000004`. A API usa a chave secreta e não precisa de nenhuma concessão.
 
-As migrações já aplicadas em produção vão até `20261118000004_adiciona_login.sql`.
+As migrações já aplicadas em produção vão até `20261127000005_registra_aceite_dos_termos.sql`.
 
 ## Conferir depois de um deploy
 
