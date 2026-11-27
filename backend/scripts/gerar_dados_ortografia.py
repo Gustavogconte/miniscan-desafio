@@ -129,7 +129,7 @@ def main() -> None:
     (DADOS / "frequencias_wikipedia.txt.gz").write_bytes(
         gzip.compress("\n".join(linhas).encode("utf-8"), mtime=0)
     )
-    titulos = sorted(t.replace("_", " ") for t in textos)
+    titulos = sorted(" ".join(t.replace("_", " ").split()) for t in textos)
     (DADOS / "artigos_wikipedia.txt").write_bytes(("\n".join(titulos) + "\n").encode("utf-8"))
     letras = sum(len(x) for x in textos.values())
     print(
