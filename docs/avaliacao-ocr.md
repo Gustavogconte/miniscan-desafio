@@ -139,6 +139,8 @@ Num experimento anterior, com as mesmas páginas e o Indra lendo a página aplan
 
 O Indra adotado é cerca de 15 vezes mais rápido. A leitura das linhas é de 85% a 90% do tempo dele; a detecção e a orientação, o resto. Sem os modelos de ordem e de tabela, cada página economiza de 30 a 50 ms, e até uns 250 ms nas páginas com tabela.
 
+Na imagem Docker da API, limitada a 1 CPU e 1 GB de memória como na VPS, a página densa real usada na paridade do APK (1.912 × 2.723 px, 66 linhas) levou de 2,8 a 6,4 s por leitura, conforme a carga do notebook, que rodava também o emulador, com o texto idêntico ao da API fora do contêiner e 342 MB de memória no contêiner. A medida na própria VPS ainda falta.
+
 ## 7. O motor no APK
 
 O APK offline (a cópia `miniscan-android-offline`) faz o mesmo caminho da API num motor nativo em Kotlin, com o OpenCV 5.0.0 e o onnxruntime 1.32.0 da API, os mesmos três modelos do Indra e os mesmos dados do dicionário; o PP-OCRv5 saiu do APK. O port tem 1.341 linhas de Kotlin novas ou reescritas (o pacote do Indra inteiro tem cerca de 5.700 linhas de Python; ficaram de fora os modelos de linguagem, de ordem e de tabela). Ele foi conferido contra o `ler_pagina` da API: nas 8 páginas sintéticas de teste e numa página densa real do edital, o texto e o nome sugerido saem idênticos, sem nenhum caractere de diferença, e a correção de acentos dá o mesmo resultado em 10.509 palavras.
