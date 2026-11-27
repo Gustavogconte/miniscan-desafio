@@ -94,7 +94,9 @@ class MotorIndra:
         cinza = cv2.cvtColor(imagem, cv2.COLOR_BGR2GRAY) if imagem.ndim == 3 else imagem
         pagina = self._ocr(cinza)
         caixas, textos = [], []
-        for linha in pagina.lines:
+        # A ordem de leitura do Indra não importa (agrupar_em_linhas reordena), mas decide
+        # empates; por topo e esquerda, o motor nativo do APK chega na mesma ordem.
+        for linha in sorted(pagina.lines, key=lambda ln: (ln.box[1], ln.box[0])):
             if not linha.text.strip():
                 continue  # linha abaixo da confiança mínima do Indra: só a caixa, sem texto
             x0, y0, x1, y1 = (float(v) for v in linha.box)
