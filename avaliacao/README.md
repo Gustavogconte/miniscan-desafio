@@ -38,6 +38,8 @@ uv run python ../avaliacao/warpdoc.py --warpdoc C:\Users\conte\Downloads\WarpDoc
 uv run python ../avaliacao/avaliar_warpdoc.py
 ```
 
+O `avaliar_warpdoc.py` mede cada foto uma vez e agrupa as medidas por tipo de deformação, por todas as fotos e pelas fotos em que a detecção de cantos achou a folha ou não (sem ela, a página lida é a moldura padrão da foto, que no app a pessoa ajusta à mão).
+
 As imagens geradas e as leituras ficam em `avaliacao/saida/`, fora do git. As tabelas saem em `avaliacao/resultados/`, uma por conjunto, em Markdown e em JSON.
 
 ## Medidas

@@ -11,6 +11,10 @@ que nenhum motor ganhe só por concordar consigo mesmo. As medidas:
 - fotos em que a leitura saiu vazia ou com menos de 10% das palavras da referência;
 - tempo médio da leitura de uma foto (retificar, aplanar e ler).
 
+As medidas saem por tipo de deformação, para todas as fotos e separadas pelas fotos em que a
+detecção de cantos achou a folha ou não: sem ela, a página lida é a moldura padrão da foto,
+que no app a pessoa ajusta à mão antes da leitura.
+
 Uso (na pasta backend): uv run python ../avaliacao/avaliar_warpdoc.py [--saida PASTA]
 """
 
@@ -33,24 +37,22 @@ def palavras_recuperadas(referencia: str, lido: str) -> tuple[int, int]:
     return sum(ref.values()), sum(min(n, lidas[p]) for p, n in ref.items())
 
 
-def medir(leituras: dict, referencias: dict, campo: str, chaves: list[str]) -> dict:
-    erros = letras = palavras = recuperadas = falhas = 0
-    tempos = []
-    for chave in chaves:
-        ref = referencias[chave]["digital"]
-        lido = leituras[chave][campo]
-        e, n = erros_de_caractere(ref, lido)
-        erros, letras = erros + e, letras + n
-        p, r = palavras_recuperadas(ref, lido)
-        palavras, recuperadas = palavras + p, recuperadas + r
-        falhas += p > 0 and r < 0.1 * p
-        tempos.append(leituras[chave]["s_retificar"] + leituras[chave][f"s_{campo}"])
+def medir_foto(leitura: dict, referencia: str, campo: str) -> tuple[int, int, int, int, float]:
+    """(erros, letras, palavras, recuperadas, segundos) da leitura de uma foto."""
+    erros, letras = erros_de_caractere(referencia, leitura[campo])
+    palavras, recuperadas = palavras_recuperadas(referencia, leitura[campo])
+    return erros, letras, palavras, recuperadas, leitura["s_retificar"] + leitura[f"s_{campo}"]
+
+
+def somar(medidas: list[tuple[int, int, int, int, float]]) -> dict:
+    colunas = zip(*medidas, strict=True)
+    erros, letras, palavras, recuperadas, segundos = (sum(coluna) for coluna in colunas)
     return {
-        "fotos": len(chaves),
+        "fotos": len(medidas),
         "cer": erros / max(1, letras),
         "palavras_recuperadas": recuperadas / max(1, palavras),
-        "falhas": falhas,
-        "s_por_foto": sum(tempos) / max(1, len(tempos)),
+        "falhas": sum(1 for _, _, p, r, _ in medidas if p > 0 and r < 0.1 * p),
+        "s_por_foto": segundos / max(1, len(medidas)),
     }
 
 
@@ -65,6 +67,12 @@ def main() -> None:
     }
     # Só as fotos lidas pelos dois motores entram na comparação.
     comuns = sorted(set.intersection(*(set(l_) for l_ in leituras.values())))
+    grupos = {tipo: [c for c in comuns if c.startswith(tipo + "/")] for tipo in TIPOS}
+    grupos["todos"] = comuns
+    # A detecção de cantos é a mesma para os dois motores (a mesma foto, o mesmo detector).
+    achada = {c for c in comuns if all(d[c]["cantos_por"] == "True" for d in leituras.values())}
+    grupos["folha achada"] = [c for c in comuns if c in achada]
+    grupos["folha não achada"] = [c for c in comuns if c not in achada]
     resumo, linhas = {}, []
     cabecalho = (
         "| Motor | Página | Referência | Tipo | Fotos | Erro por caractere | Palavras recuperadas "
@@ -74,11 +82,12 @@ def main() -> None:
     for motor, dados in leituras.items():
         for referencia, refs in leituras.items():
             for campo, rotulo in (("foto", "retificada"), ("foto_aplanada", "aplanada")):
-                for tipo in (*TIPOS, "todos"):
-                    chaves = [c for c in comuns if tipo == "todos" or c.startswith(tipo + "/")]
+                # Cada foto é medida uma vez e entra nos grupos dela.
+                por_foto = {c: medir_foto(dados[c], refs[c]["digital"], campo) for c in comuns}
+                for tipo, chaves in grupos.items():
                     if not chaves:
                         continue
-                    m = medir(dados, refs, campo, chaves)
+                    m = somar([por_foto[c] for c in chaves])
                     resumo[f"{motor}|{campo}|{referencia}|{tipo}"] = m
                     linhas.append(
                         f"| {NOMES[motor]} | {rotulo} | {NOMES[referencia]} | {tipo} | "
