@@ -4,6 +4,7 @@ import { Check, Copy, LoaderCircle, RotateCw, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { useAviso } from "@/componentes/aviso";
+import { CreditoLeitura } from "@/componentes/credito-leitura";
 import type { Pagina } from "@/lib/tipos";
 
 interface Props {
@@ -106,6 +107,7 @@ export function GavetaOcr({ aberta, pagina, aoFechar, aoEditar, aoTentarDeNovo }
           {copiado ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
           <span aria-live="polite">{copiado ? "Copiado" : "Copiar texto"}</span>
         </button>
+        <CreditoLeitura className="text-center" />
       </div>
     </dialog>
   );

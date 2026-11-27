@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 
 import { useAviso } from "@/componentes/aviso";
 import { CabecalhoEtapa } from "@/componentes/cabecalho-etapa";
+import { CreditoLeitura } from "@/componentes/credito-leitura";
 import { Dialogo } from "@/componentes/dialogo";
 import { GradePaginas } from "@/componentes/grade-paginas";
 import { adiantarVisualizador, VisualizadorPaginas } from "@/componentes/visualizador-sob-demanda";
@@ -310,6 +311,7 @@ function ConteudoDocumento({ id }: { id: string }) {
                   );
                 })}
               </div>
+              {textoCompleto && <CreditoLeitura className="mt-2.5" />}
             </section>
           </div>
         </div>
