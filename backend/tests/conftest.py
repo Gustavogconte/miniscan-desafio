@@ -44,9 +44,14 @@ def sessao_de_teste(monkeypatch):
     (test_contas.py) desfazem esta troca com a fixture ``login_de_verdade``.
     """
     from app import rotas_contas
-    from app.contas import Usuario
+    from app.contas import VERSAO_TERMOS, Usuario
 
-    usuario = Usuario(id=USUARIO_TESTE_ID, nome="Pessoa de Teste", email="teste@miniscan.dev")
+    usuario = Usuario(
+        id=USUARIO_TESTE_ID,
+        nome="Pessoa de Teste",
+        email="teste@miniscan.dev",
+        termos_versao=VERSAO_TERMOS,
+    )
     monkeypatch.setattr(rotas_contas, "autenticar", lambda _token: usuario)
     return usuario
 

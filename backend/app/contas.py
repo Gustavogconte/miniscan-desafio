@@ -15,7 +15,7 @@ import secrets
 import threading
 import time
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 from typing import Protocol
@@ -67,11 +67,22 @@ class MuitasTentativasError(RuntimeError):
         self.segundos = segundos
 
 
+# Versão dos termos de uso (frontend/src/app/termos): muda quando o texto muda, e quem
+# aceitou uma versão anterior precisa aceitar de novo. Os termos trazem as restrições de
+# uso da licença dos pesos do Indra OCR, que pede que todo usuário as aceite.
+VERSAO_TERMOS = "2026-11-27"
+
+
 @dataclass(frozen=True)
 class Usuario:
     id: str
     nome: str
     email: str
+    termos_versao: str | None = None
+
+    @property
+    def termos_pendentes(self) -> bool:
+        return self.termos_versao != VERSAO_TERMOS
 
 
 @dataclass(frozen=True)
@@ -83,7 +94,7 @@ class SessaoCriada:
 
 class RepositorioContas(Protocol):
     def buscar_usuario_por_email(self, email: str) -> dict | None:
-        """Linha de ``usuarios`` com id, nome, email e senha_hash, ou None."""
+        """Linha de ``usuarios`` com id, nome, email, senha_hash e termos_versao, ou None."""
         ...
 
     def inserir_usuario(self, registro: dict) -> None:
@@ -93,12 +104,14 @@ class RepositorioContas(Protocol):
     def inserir_sessao(self, registro: dict) -> None: ...
 
     def buscar_sessao(self, token_hash: str) -> dict | None:
-        """``{"expira_em": "...", "usuarios": {"id", "nome", "email"}}`` ou None."""
+        """``{"expira_em": "...", "usuarios": {"id", "nome", "email", "termos_versao"}}``."""
         ...
 
     def remover_sessao(self, token_hash: str) -> None: ...
 
     def remover_sessoes_vencidas(self, usuario_id: str) -> None: ...
+
+    def registrar_aceite_dos_termos(self, usuario_id: str, versao: str, quando: str) -> None: ...
 
 
 # --- Validação ------------------------------------------------------------------
@@ -262,6 +275,12 @@ class CacheDeSessoes:
         with self._trava:
             self._itens.pop(token_hash, None)
 
+    def remover_usuario(self, usuario_id: str) -> None:
+        """Esquece todas as sessões da conta (ex.: depois do aceite dos termos)."""
+        with self._trava:
+            for token_hash in [h for h, item in self._itens.items() if item[0].id == usuario_id]:
+                del self._itens[token_hash]
+
 
 limitador_entrada = LimitadorDeTentativas()
 cache_sessoes = CacheDeSessoes()
@@ -287,18 +306,24 @@ def _abrir_sessao(repositorio: RepositorioContas, usuario: Usuario) -> SessaoCri
     return SessaoCriada(token=token, usuario=usuario, expira_em=expira_em)
 
 
-def cadastrar(repositorio: RepositorioContas, nome: str, email: str, senha: str) -> SessaoCriada:
-    """Cria a conta e já devolve uma sessão aberta."""
+def cadastrar(
+    repositorio: RepositorioContas, nome: str, email: str, senha: str, *, aceitou_termos: bool
+) -> SessaoCriada:
+    """Cria a conta, com o aceite dos termos de uso, e já devolve uma sessão aberta."""
     nome = validar_nome(nome)
     email = normalizar_email(email)
     senha = validar_senha(senha)
-    usuario = Usuario(id=str(uuid.uuid4()), nome=nome, email=email)
+    if not aceitou_termos:
+        raise DadosDeContaInvalidosError("Para criar a conta, aceite os termos de uso.")
+    usuario = Usuario(id=str(uuid.uuid4()), nome=nome, email=email, termos_versao=VERSAO_TERMOS)
     repositorio.inserir_usuario(
         {
             "id": usuario.id,
             "nome": nome,
             "email": email,
             "senha_hash": gerar_hash_senha(senha),
+            "termos_versao": VERSAO_TERMOS,
+            "termos_aceitos_em": _agora().isoformat(),
         }
     )
     return _abrir_sessao(repositorio, usuario)
@@ -324,7 +349,12 @@ def entrar(
         raise CredenciaisInvalidasError("E-mail ou senha incorretos.")
 
     limitador.limpar(email)
-    usuario = Usuario(id=linha["id"], nome=linha["nome"], email=linha["email"])
+    usuario = Usuario(
+        id=linha["id"],
+        nome=linha["nome"],
+        email=linha["email"],
+        termos_versao=linha.get("termos_versao"),
+    )
     repositorio.remover_sessoes_vencidas(usuario.id)
     return _abrir_sessao(repositorio, usuario)
 
@@ -349,9 +379,25 @@ def usuario_da_sessao(
         repositorio.remover_sessao(token_hash)
         return None
     dono = linha["usuarios"]
-    usuario = Usuario(id=dono["id"], nome=dono["nome"], email=dono["email"])
+    usuario = Usuario(
+        id=dono["id"],
+        nome=dono["nome"],
+        email=dono["email"],
+        termos_versao=dono.get("termos_versao"),
+    )
     cache.guardar(token_hash, usuario, expira_em)
     return usuario
+
+
+def aceitar_termos(
+    repositorio: RepositorioContas, usuario: Usuario, cache: CacheDeSessoes | None = None
+) -> Usuario:
+    """Registra o aceite da versão atual dos termos e devolve a conta atualizada."""
+    cache = cache or cache_sessoes
+    repositorio.registrar_aceite_dos_termos(usuario.id, VERSAO_TERMOS, _agora().isoformat())
+    # As sessões guardadas no cache ainda dizem "pendente": a próxima chamada relê a conta.
+    cache.remover_usuario(usuario.id)
+    return replace(usuario, termos_versao=VERSAO_TERMOS)
 
 
 def sair(repositorio: RepositorioContas, token: str, cache: CacheDeSessoes | None = None) -> None:
@@ -373,7 +419,7 @@ class RepositorioContasSupabase:
     def buscar_usuario_por_email(self, email: str) -> dict | None:
         resposta = (
             self._cliente.table("usuarios")
-            .select("id, nome, email, senha_hash")
+            .select("id, nome, email, senha_hash, termos_versao")
             .eq("email", email)
             .limit(1)
             .execute()
@@ -396,7 +442,7 @@ class RepositorioContasSupabase:
     def buscar_sessao(self, token_hash: str) -> dict | None:
         resposta = (
             self._cliente.table("sessoes")
-            .select("expira_em, usuarios(id, nome, email)")
+            .select("expira_em, usuarios(id, nome, email, termos_versao)")
             .eq("token_hash", token_hash)
             .limit(1)
             .execute()
@@ -412,5 +458,13 @@ class RepositorioContasSupabase:
             .delete()
             .eq("usuario_id", usuario_id)
             .lt("expira_em", _agora().isoformat())
+            .execute()
+        )
+
+    def registrar_aceite_dos_termos(self, usuario_id: str, versao: str, quando: str) -> None:
+        (
+            self._cliente.table("usuarios")
+            .update({"termos_versao": versao, "termos_aceitos_em": quando})
+            .eq("id", usuario_id)
             .execute()
         )

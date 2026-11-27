@@ -21,6 +21,7 @@ from app.contas import (
     RepositorioContasSupabase,
     SessaoCriada,
     Usuario,
+    aceitar_termos,
     cadastrar,
     entrar,
     sair,
@@ -90,6 +91,11 @@ def rota_publica(caminho: str) -> bool:
     return caminho in ROTAS_PUBLICAS
 
 
+# Rotas que pedem sessão, mas não o aceite dos termos: as que o app usa para mostrá-los.
+ROTAS_SEM_TERMOS = frozenset({"/eu", "/aceitar-termos"})
+TERMOS_PENDENTES = "termos_pendentes"
+
+
 def _token_do_cabecalho(scope) -> str | None:
     for nome, valor in scope["headers"]:
         if nome == b"authorization":
@@ -138,6 +144,15 @@ class ExigeSessao:
             )
             await resposta(scope, receive, send)
             return
+        if usuario.termos_pendentes and scope["path"] not in ROTAS_SEM_TERMOS:
+            # A licença do Indra pede que todo usuário aceite as restrições de uso: sem o
+            # aceite da versão atual, nada roda. O código leva o app à tela dos termos.
+            resposta = JSONResponse(
+                {"detail": "Aceite os termos de uso para continuar.", "codigo": TERMOS_PENDENTES},
+                status.HTTP_403_FORBIDDEN,
+            )
+            await resposta(scope, receive, send)
+            return
         scope.setdefault("state", {})["usuario"] = usuario
         await self.app(scope, receive, send)
 
@@ -158,13 +173,18 @@ def usuario_logado(
     return usuario
 
 
+def _resposta_usuario(usuario: Usuario) -> RespostaUsuario:
+    return RespostaUsuario(
+        id=usuario.id,
+        nome=usuario.nome,
+        email=usuario.email,
+        termos_pendentes=usuario.termos_pendentes,
+    )
+
+
 def _resposta_sessao(sessao: SessaoCriada) -> RespostaSessao:
     return RespostaSessao(
-        token=sessao.token,
-        expira_em=sessao.expira_em,
-        usuario=RespostaUsuario(
-            id=sessao.usuario.id, nome=sessao.usuario.nome, email=sessao.usuario.email
-        ),
+        token=sessao.token, expira_em=sessao.expira_em, usuario=_resposta_usuario(sessao.usuario)
     )
 
 
@@ -179,12 +199,15 @@ _ERRO_CONTAS = {
     status_code=status.HTTP_201_CREATED,
     response_model=RespostaSessao,
     responses={**_ERRO_CONTAS, status.HTTP_409_CONFLICT: {"model": RespostaErro}},
-    summary="Cria a conta (nome, e-mail e senha) e já abre a sessão",
+    summary="Cria a conta (nome, e-mail, senha e o aceite dos termos) e já abre a sessão",
 )
 def rota_cadastrar(
     pedido: PedidoCadastro, contas: Annotated[RepositorioContas, Depends(obter_contas)]
 ) -> RespostaSessao:
-    return _resposta_sessao(cadastrar(contas, pedido.nome, pedido.email, pedido.senha))
+    sessao = cadastrar(
+        contas, pedido.nome, pedido.email, pedido.senha, aceitou_termos=pedido.aceitou_termos
+    )
+    return _resposta_sessao(sessao)
 
 
 @roteador_contas.post(
@@ -225,4 +248,20 @@ def rota_sair(
     summary="Dono da sessão atual",
 )
 def rota_eu(usuario: Annotated[Usuario, Depends(usuario_logado)]) -> RespostaUsuario:
-    return RespostaUsuario(id=usuario.id, nome=usuario.nome, email=usuario.email)
+    return _resposta_usuario(usuario)
+
+
+@roteador_contas.post(
+    "/aceitar-termos",
+    response_model=RespostaUsuario,
+    responses={
+        status.HTTP_401_UNAUTHORIZED: {"model": RespostaErro},
+        status.HTTP_503_SERVICE_UNAVAILABLE: {"model": RespostaErro},
+    },
+    summary="Registra que o dono da sessão aceitou a versão atual dos termos de uso",
+)
+def rota_aceitar_termos(
+    usuario: Annotated[Usuario, Depends(usuario_logado)],
+    contas: Annotated[RepositorioContas, Depends(obter_contas)],
+) -> RespostaUsuario:
+    return _resposta_usuario(aceitar_termos(contas, usuario))

@@ -111,6 +111,9 @@ class PedidoCadastro(BaseModel):
     nome: Annotated[str, Field(max_length=500)]
     email: Annotated[str, Field(max_length=500)]
     senha: Annotated[str, Field(max_length=1024)]
+    aceitou_termos: bool = Field(
+        default=False, description="A pessoa marcou que leu e aceita os termos de uso."
+    )
 
 
 class PedidoEntrada(BaseModel):
@@ -122,6 +125,11 @@ class RespostaUsuario(BaseModel):
     id: str
     nome: str
     email: str
+    termos_pendentes: bool = Field(
+        default=False,
+        description="A conta ainda não aceitou a versão atual dos termos de uso: o app os "
+        "mostra, e as outras rotas respondem 403 até o aceite (POST /aceitar-termos).",
+    )
 
 
 class RespostaSessao(BaseModel):

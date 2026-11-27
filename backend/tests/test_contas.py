@@ -10,12 +10,14 @@ from fastapi.testclient import TestClient
 from app import contas, rotas_contas
 from app.config import Configuracoes
 from app.contas import (
+    VERSAO_TERMOS,
     CacheDeSessoes,
     CredenciaisInvalidasError,
     DadosDeContaInvalidosError,
     EmailJaCadastradoError,
     LimitadorDeTentativas,
     MuitasTentativasError,
+    Usuario,
     cadastrar,
     conferir_senha,
     entrar,
@@ -54,7 +56,7 @@ class ContasFalsas:
         dono = self.usuarios[sessao["usuario_id"]]
         return {
             "expira_em": sessao["expira_em"],
-            "usuarios": {k: dono[k] for k in ("id", "nome", "email")},
+            "usuarios": {k: dono.get(k) for k in ("id", "nome", "email", "termos_versao")},
         }
 
     def remover_sessao(self, token_hash):
@@ -67,6 +69,9 @@ class ContasFalsas:
             for h, s in self.sessoes.items()
             if s["usuario_id"] != usuario_id or datetime.fromisoformat(s["expira_em"]) > agora
         }
+
+    def registrar_aceite_dos_termos(self, usuario_id, versao, quando):
+        self.usuarios[usuario_id].update(termos_versao=versao, termos_aceitos_em=quando)
 
 
 SENHA = "senha-boa-123"
@@ -87,7 +92,9 @@ class TestSenha:
 class TestCadastro:
     def test_cadastra_normaliza_e_abre_sessao(self):
         repositorio = ContasFalsas()
-        sessao = cadastrar(repositorio, "  Ana   Lima ", " Ana@Exemplo.COM ", SENHA)
+        sessao = cadastrar(
+            repositorio, "  Ana   Lima ", " Ana@Exemplo.COM ", SENHA, aceitou_termos=True
+        )
 
         (usuario,) = repositorio.usuarios.values()
         assert (usuario["nome"], usuario["email"]) == ("Ana Lima", "ana@exemplo.com")
@@ -123,27 +130,29 @@ class TestCadastro:
     def test_recusa_dados_invalidos(self, nome, email, senha):
         repositorio = ContasFalsas()
         with pytest.raises(DadosDeContaInvalidosError):
-            cadastrar(repositorio, nome, email, senha)
+            cadastrar(repositorio, nome, email, senha, aceitou_termos=True)
         assert repositorio.usuarios == {}
 
     def test_email_repetido(self):
         repositorio = ContasFalsas()
-        cadastrar(repositorio, "Ana", "ana@exemplo.com", SENHA)
+        cadastrar(repositorio, "Ana", "ana@exemplo.com", SENHA, aceitou_termos=True)
         with pytest.raises(EmailJaCadastradoError):
-            cadastrar(repositorio, "Outra Ana", "ANA@exemplo.com", "outra-senha-1")
+            cadastrar(
+                repositorio, "Outra Ana", "ANA@exemplo.com", "outra-senha-1", aceitou_termos=True
+            )
 
 
 class TestEntrada:
     def test_entra_com_email_em_outro_formato(self):
         repositorio = ContasFalsas()
-        cadastrar(repositorio, "Ana", "ana@exemplo.com", SENHA)
+        cadastrar(repositorio, "Ana", "ana@exemplo.com", SENHA, aceitou_termos=True)
         sessao = entrar(repositorio, " ANA@exemplo.com ", SENHA)
         assert sessao.usuario.nome == "Ana"
         assert len(repositorio.sessoes) == 2
 
     def test_mesma_mensagem_para_senha_errada_e_email_inexistente(self):
         repositorio = ContasFalsas()
-        cadastrar(repositorio, "Ana", "ana@exemplo.com", SENHA)
+        cadastrar(repositorio, "Ana", "ana@exemplo.com", SENHA, aceitou_termos=True)
         with pytest.raises(CredenciaisInvalidasError) as senha_errada:
             entrar(repositorio, "ana@exemplo.com", "senha-errada")
         with pytest.raises(CredenciaisInvalidasError) as sem_conta:
@@ -152,7 +161,7 @@ class TestEntrada:
 
     def test_bloqueia_depois_de_cinco_senhas_erradas(self):
         repositorio = ContasFalsas()
-        cadastrar(repositorio, "Ana", "ana@exemplo.com", SENHA)
+        cadastrar(repositorio, "Ana", "ana@exemplo.com", SENHA, aceitou_termos=True)
         agora = [0.0]
         limitador = LimitadorDeTentativas(maximo=5, janela_s=900, relogio=lambda: agora[0])
 
@@ -169,7 +178,7 @@ class TestEntrada:
 
     def test_acerto_zera_a_contagem(self):
         repositorio = ContasFalsas()
-        cadastrar(repositorio, "Ana", "ana@exemplo.com", SENHA)
+        cadastrar(repositorio, "Ana", "ana@exemplo.com", SENHA, aceitou_termos=True)
         limitador = LimitadorDeTentativas(maximo=2)
         with pytest.raises(CredenciaisInvalidasError):
             entrar(repositorio, "ana@exemplo.com", "errada!!", limitador)
@@ -182,7 +191,7 @@ class TestEntrada:
 class TestSessao:
     def test_token_valido_vencido_e_encerrado(self):
         repositorio = ContasFalsas()
-        sessao = cadastrar(repositorio, "Ana", "ana@exemplo.com", SENHA)
+        sessao = cadastrar(repositorio, "Ana", "ana@exemplo.com", SENHA, aceitou_termos=True)
         cache = CacheDeSessoes()
 
         assert usuario_da_sessao(repositorio, sessao.token, cache).nome == "Ana"
@@ -195,7 +204,7 @@ class TestSessao:
 
     def test_sessao_vencida_e_apagada(self):
         repositorio = ContasFalsas()
-        sessao = cadastrar(repositorio, "Ana", "ana@exemplo.com", SENHA)
+        sessao = cadastrar(repositorio, "Ana", "ana@exemplo.com", SENHA, aceitou_termos=True)
         ontem = (datetime.now(UTC) - timedelta(days=1)).isoformat()
         repositorio.sessoes[hash_do_token(sessao.token)]["expira_em"] = ontem
 
@@ -204,7 +213,7 @@ class TestSessao:
 
     def test_cache_evita_ida_ao_banco_por_um_minuto(self):
         repositorio = ContasFalsas()
-        sessao = cadastrar(repositorio, "Ana", "ana@exemplo.com", SENHA)
+        sessao = cadastrar(repositorio, "Ana", "ana@exemplo.com", SENHA, aceitou_termos=True)
         agora = [0.0]
         cache = CacheDeSessoes(validade_s=60, relogio=lambda: agora[0])
 
@@ -262,13 +271,25 @@ class TestRotas:
     def test_cadastro_entrada_e_saida(self, login_de_verdade):
         cliente, _ = login_de_verdade
         cadastro = cliente.post(
-            "/cadastrar", json={"nome": "Ana", "email": "ana@exemplo.com", "senha": SENHA}
+            "/cadastrar",
+            json={
+                "nome": "Ana",
+                "email": "ana@exemplo.com",
+                "senha": SENHA,
+                "aceitou_termos": True,
+            },
         )
         assert cadastro.status_code == 201
         assert cadastro.json()["usuario"]["email"] == "ana@exemplo.com"
 
         repetido = cliente.post(
-            "/cadastrar", json={"nome": "Ana", "email": "ana@exemplo.com", "senha": SENHA}
+            "/cadastrar",
+            json={
+                "nome": "Ana",
+                "email": "ana@exemplo.com",
+                "senha": SENHA,
+                "aceitou_termos": True,
+            },
         )
         assert repetido.status_code == 409
 
@@ -282,13 +303,24 @@ class TestRotas:
 
     def test_erros_de_entrada(self, login_de_verdade):
         cliente, _ = login_de_verdade
-        cliente.post("/cadastrar", json={"nome": "Ana", "email": "ana@exemplo.com", "senha": SENHA})
+        cliente.post(
+            "/cadastrar",
+            json={
+                "nome": "Ana",
+                "email": "ana@exemplo.com",
+                "senha": SENHA,
+                "aceitou_termos": True,
+            },
+        )
 
         errada = cliente.post("/entrar", json={"email": "ana@exemplo.com", "senha": "nao-e-essa"})
         assert errada.status_code == 401
         assert errada.json()["detail"] == "E-mail ou senha incorretos."
 
-        curta = cliente.post("/cadastrar", json={"nome": "Bia", "email": "b@b.com", "senha": "1"})
+        curta = cliente.post(
+            "/cadastrar",
+            json={"nome": "Bia", "email": "b@b.com", "senha": "1", "aceitou_termos": True},
+        )
         assert curta.status_code == 422
         assert "8 caracteres" in curta.json()["detail"]
 
@@ -398,3 +430,64 @@ def test_limitador_nao_cresce_sem_limite():
     limitador.reservar("nova@exemplo.com")
     assert len(limitador._falhas) == 1
     assert contas.limitador_entrada is not limitador
+
+
+def test_versao_antiga_dos_termos_fica_pendente():
+    assert Usuario(id="1", nome="Ana", email="a@b.com").termos_pendentes
+    assert Usuario(id="1", nome="Ana", email="a@b.com", termos_versao="2026-01-01").termos_pendentes
+    assert not Usuario(
+        id="1", nome="Ana", email="a@b.com", termos_versao=VERSAO_TERMOS
+    ).termos_pendentes
+
+
+def test_cadastro_exige_o_aceite_dos_termos(login_de_verdade):
+    with pytest.raises(DadosDeContaInvalidosError, match="termos"):
+        cadastrar(ContasFalsas(), "Ana", "ana@exemplo.com", SENHA, aceitou_termos=False)
+    cliente, repositorio = login_de_verdade
+    sem_aceite = cliente.post(
+        "/cadastrar", json={"nome": "Ana", "email": "ana@exemplo.com", "senha": SENHA}
+    )
+    assert sem_aceite.status_code == 422
+    assert "termos" in sem_aceite.json()["detail"]
+    assert not repositorio.usuarios
+
+    criada = cliente.post(
+        "/cadastrar",
+        json={"nome": "Ana", "email": "ana@exemplo.com", "senha": SENHA, "aceitou_termos": True},
+    )
+    assert criada.status_code == 201
+    assert criada.json()["usuario"]["termos_pendentes"] is False
+    (dono,) = repositorio.usuarios.values()
+    assert dono["termos_versao"] == VERSAO_TERMOS
+    assert dono["termos_aceitos_em"]
+
+
+def test_conta_sem_o_aceite_so_ve_os_termos_ate_aceitar(login_de_verdade):
+    cliente, repositorio = login_de_verdade
+    # Conta criada antes dos termos: sem versão aceita.
+    repositorio.inserir_usuario(
+        {
+            "id": "antiga",
+            "nome": "Ana",
+            "email": "ana@exemplo.com",
+            "senha_hash": gerar_hash_senha(SENHA),
+        }
+    )
+    entrada = cliente.post("/entrar", json={"email": "ana@exemplo.com", "senha": SENHA})
+    assert entrada.status_code == 200
+    assert entrada.json()["usuario"]["termos_pendentes"] is True
+    cabecalho = {"Authorization": f"Bearer {entrada.json()['token']}"}
+
+    bloqueada = cliente.post("/detectar-cantos", headers=cabecalho)
+    assert bloqueada.status_code == 403
+    assert bloqueada.json()["codigo"] == "termos_pendentes"
+    eu = cliente.get("/eu", headers=cabecalho)
+    assert eu.status_code == 200
+    assert eu.json()["termos_pendentes"] is True
+
+    aceite = cliente.post("/aceitar-termos", headers=cabecalho)
+    assert aceite.status_code == 200
+    assert aceite.json()["termos_pendentes"] is False
+    assert repositorio.usuarios["antiga"]["termos_versao"] == VERSAO_TERMOS
+    # Agora passa pela conferência da sessão: sem a foto, quem recusa é a rota (422).
+    assert cliente.post("/detectar-cantos", headers=cabecalho).status_code == 422
