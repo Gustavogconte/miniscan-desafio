@@ -35,3 +35,6 @@ next-env.d.ts
 .DS_Store
 Thumbs.db
 
+
+# Saídas da avaliação do OCR (imagens geradas e leituras; os resumos ficam em avaliacao/resultados)
+avaliacao/saida/

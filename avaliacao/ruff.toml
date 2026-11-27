@@ -1,0 +1,10 @@
+# Os scripts da avaliação seguem as regras do backend; os parágrafos de teste do gerador são
+# dados e ficam numa linha só cada.
+line-length = 100
+target-version = "py311"
+
+[lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[lint.per-file-ignores]
+"gerar_paginas.py" = ["E501"]
